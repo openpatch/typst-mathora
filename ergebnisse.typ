@@ -87,7 +87,7 @@
     message: "Eine endliche Zahl angeben.",
   )
   let v = if prozent { 100 * wert } else { wert }
-  let s = str(calc.round(v, digits: stellen)).replace(".", ",")
+  let s = str(calc.round(v, digits: stellen)).replace(".", ",").replace("-", "−")
   math.equation(
     (if naeherung { $approx$ } else { [] })
       + text(s)

@@ -8,6 +8,13 @@
 )
 #assert(a.minimum(a.funktion($7$), intervall: (-2, 2)).ueberall)
 #assert.eq(a.nullstellendaten(a.funktion($(x-1)^2$)).first().vielfachheit, 2)
+// dezimal: true zeigt abbrechende Koeffizienten als Dezimalzahl, auch in Ableitungen.
+#let _dk = a.funktion($0.0012 x^3 - 0.232 x^2 + 44.173 x + 850$, dezimal: true)
+#assert(repr(_dk.formel).contains("0,0012"))
+#assert(repr(a.ableitung(_dk).formel).contains("0,0036"))
+#assert(repr(a.ableitung(_dk, ordnung: 2).formel).contains("0,464"))
+#assert(not repr(a.funktion($0.5 x$).formel).contains("0,5"))
+#assert(not repr(a.funktion($x/3$, dezimal: true).formel).contains("0,3"))
 // Three irrational real roots (implicit root(p, k)): numeric data must stay available.
 #let _kubisch = a.nullstellendaten(a.funktion($-0.0012 x^3 + 0.232 x^2 + 2.827 x - 850$))
 #assert.eq(_kubisch.len(), 3)

@@ -192,7 +192,33 @@
   $lr((#_zeige(term)))$
 } else { _zeige(term) }
 
-#let _summe(terms) = {
+// Exact rational coefficient p/q as a terminating decimal ("0,0012"), or none
+// when q has prime factors other than 2 and 5 (then the fraction stays).
+#let _dezimalzahl(coefficient) = {
+  let literal = cas.canonical(_normal(coefficient))
+  if literal.match(regex("^-?[0-9]+(/[0-9]+)?$")) == none { return none }
+  let parts = literal.split("/")
+  let p = int(parts.first())
+  let q = if parts.len() == 2 { int(parts.last()) } else { 1 }
+  let rest = q
+  for prime in (2, 5) { while calc.rem(rest, prime) == 0 { rest = int(rest / prime) } }
+  if rest != 1 { return none }
+  let stellen = 0
+  while calc.rem(calc.abs(p) * calc.pow(10, stellen), q) != 0 and stellen < 15 { stellen += 1 }
+  if calc.rem(calc.abs(p) * calc.pow(10, stellen), q) != 0 { return none }
+  let ziffern = str(calc.quo(calc.abs(p) * calc.pow(10, stellen), q))
+  if stellen > 0 {
+    while ziffern.len() <= stellen { ziffern = "0" + ziffern }
+    ziffern = ziffern.slice(0, ziffern.len() - stellen) + "," + ziffern.slice(ziffern.len() - stellen)
+  }
+  text((if p < 0 { "−" } else { "" }) + ziffern)
+}
+#let _koeffizient(term, dezimal) = {
+  let d = if dezimal { _dezimalzahl(term) } else { none }
+  if d == none { _zeige(term) } else { d }
+}
+
+#let _summe(terms, dezimal: false) = {
   let result = []
   let first = true
   for (coefficient, monomial) in terms {
@@ -209,9 +235,9 @@
     if not first {
       result += if negative { $-$ } else { $+$ }
     } else if negative { result += $-$ }
-    if monomial == none { result += _zeige(magnitude) } else {
+    if monomial == none { result += _koeffizient(magnitude, dezimal) } else {
       if not _null(cas.sub(magnitude, 1)) {
-        let factor = _zeige(magnitude)
+        let factor = _koeffizient(magnitude, dezimal)
         if cas.terms(magnitude).len() > 1 {
           factor = math.lr($($ + factor + $)$)
         }
@@ -224,7 +250,7 @@
   math.equation(if first { $0$ } else { result })
 }
 
-#let _formel(term, variable: none) = {
+#let _formel(term, variable: none, dezimal: false) = {
   if variable == none { return math.equation(_zeige(term)) }
   let terms = ()
   for (key, coefficient) in cas.coefficient-list(cas.expand(term), variable) {
@@ -242,6 +268,7 @@
     terms.push((int(literal), coefficient))
   }
   _summe(
+    dezimal: dezimal,
     terms
       .sorted(key: pair => -pair.first())
       .map(pair => {
@@ -325,8 +352,10 @@
   nenner: (),
   restriktionen: (),
   bereich: none,
+  dezimal: false,
 ) = (
   _mathora: true,
+  _dezimal: dezimal,
   _term: term,
   _variable: variable,
   _nenner: nenner,
@@ -334,7 +363,7 @@
   bereich: bereich,
   name: name,
   variable: cas.to-typst(variable),
-  formel: _formel(term, variable: variable),
+  formel: _formel(term, variable: variable, dezimal: dezimal),
   graph: t => {
     if bereich != none {
       assert(
@@ -579,6 +608,7 @@
     nenner: f._nenner,
     restriktionen: f._restriktionen,
     bereich: f.bereich,
+    dezimal: f.at("_dezimal", default: false),
   )
 }
 #let _extremtyp(f, stelle, stationaer: false) = {
@@ -634,8 +664,10 @@
 
 /// Definiert eine Funktion einmal für Formeln, Berechnungen und Graphen.
 /// Dezimalzahlen im Term werden als exakte Dezimalbrüche gelesen.
+/// `dezimal: true` zeigt abbrechende Koeffizienten in `.formel` als Dezimalzahlen
+/// (0,0012 statt 3/2500), auch in allen Ableitungen; gerechnet wird weiter exakt.
 /// Ergebnis: `.formel`, `.graph`, `.name` und `.variable`.
-#let funktion(term, variable: $x$, name: $f$, bereich: none) = {
+#let funktion(term, variable: $x$, name: $f$, bereich: none, dezimal: false) = {
   let variable = _ausdruck(variable)
   assert(
     cas.indeterminates(variable).len() == 1
@@ -657,6 +689,7 @@
     nenner: _nenner(term, variable),
     restriktionen: restrictions,
     bereich: bereich,
+    dezimal: dezimal,
   )
 }
 

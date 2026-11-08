@@ -58,7 +58,7 @@ weiter mit demselben ungerundeten Ergebnis:
 
 | Aufruf | Ergebnis / Voraussetzung |
 | --- | --- |
-| `a.funktion($x^2$, bereich: b.intervall(von: 0))` | Ein Term für Ausgabe, Rechnung und Graph; Bereich optional |
+| `a.funktion($x^2$, bereich: b.intervall(von: 0))` | Ein Term für Ausgabe, Rechnung und Graph; Bereich optional; `dezimal: true` zeigt abbrechende Koeffizienten in `.formel` als Dezimalzahl (0,0012 statt 3/2500), auch in Ableitungen |
 | `a.wertetabelle(f, stellen: (0, 1, 2))` | Exakte Werte und tatsächliche Variablennamen |
 | `a.nullstellen(f, intervall: (0, 20))` | Vollständig gesicherte reelle Nullstellen; Sinus/Kosinus benötigen ein endliches Intervall |
 | `a.nullstellendaten(f)` | Polynomnullstellen mit Vielfachheit und Vorzeichenwechsel |
