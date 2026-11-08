@@ -627,7 +627,9 @@
 }
 #let _punktdaten(f, x, art) = {
   let y = _wert(f, x)
-  (art: art, x: _zeige(x), y: _zeige(y), koordinaten: (_reell(x), _reell(y)))
+  // `_x`/`_y` keep the exact terms: displayed content does not always survive a
+  // round trip back into a term (long decimals, implicit roots).
+  (art: art, x: _zeige(x), y: _zeige(y), koordinaten: (_reell(x), _reell(y)), _x: x, _y: y)
 }
 
 /// Definiert eine Funktion einmal für Formeln, Berechnungen und Graphen.
@@ -1482,7 +1484,15 @@
 }
 #let nullstellendaten(f, intervall: none) = {
   _polynom(f)
-  let roots = nullstellen(f, intervall: intervall).map(_ausdruck)
+  // Work on the exact terms: a round trip through displayed content loses the
+  // index of implicit roots such as root(p, k) (cubics with three irrational roots).
+  let roots = _nullstellen(f, intervall: intervall)
+  if intervall != none {
+    roots = roots.filter(x => (
+      _reell(_ausdruck(intervall.first())) <= _reell(x)
+        and _reell(x) <= _reell(_ausdruck(intervall.last()))
+    ))
+  }
   roots.map(x => {
     let df = _derivative(f, 1)
     let order = 1
@@ -1555,9 +1565,7 @@
   let data = candidates.map(x => _punktdaten(f, x, "Kandidat"))
   let sorted = data.sorted(key: p => p.koordinaten.last())
   let best = if maximum { sorted.last() } else { sorted.first() }
-  let chosen = data.filter(p => _null(cas.sub(_ausdruck(p.y), _ausdruck(
-    best.y,
-  ))))
+  let chosen = data.filter(p => _null(cas.sub(p._y, best._y)))
   let constant = _null(df._term)
   let answer = if constant {
     [Überall im Intervall: #math.equation(best.y).]

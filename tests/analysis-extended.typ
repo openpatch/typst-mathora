@@ -8,6 +8,11 @@
 )
 #assert(a.minimum(a.funktion($7$), intervall: (-2, 2)).ueberall)
 #assert.eq(a.nullstellendaten(a.funktion($(x-1)^2$)).first().vielfachheit, 2)
+// Three irrational real roots (implicit root(p, k)): numeric data must stay available.
+#let _kubisch = a.nullstellendaten(a.funktion($-0.0012 x^3 + 0.232 x^2 + 2.827 x - 850$))
+#assert.eq(_kubisch.len(), 3)
+#assert(calc.abs(_kubisch.at(1).koordinaten.first() - 65.87738933) < 1e-6)
+#assert(calc.abs(_kubisch.at(2).koordinaten.first() - 185.43891068) < 1e-6)
 #assert.eq(
   a.nullstellendaten(a.funktion($0.000000000001 x$)).first().vielfachheit,
   1,

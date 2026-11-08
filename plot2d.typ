@@ -44,8 +44,8 @@
       assert(
         xy
           == (
-            analysis._reell(analysis._ausdruck(p.x)),
-            analysis._reell(analysis._ausdruck(p.y)),
+            analysis._reell(if "_x" in p { p._x } else { analysis._ausdruck(p.x) }),
+            analysis._reell(if "_y" in p { p._y } else { analysis._ausdruck(p.y) }),
           ),
         message: "Die numerischen Punktkoordinaten widersprechen den exakten Punktdaten.",
       )
