@@ -1,0 +1,22 @@
+[package]
+name = "mathora"
+version = "0.1.0"
+compiler = "0.14.0"
+entrypoint = "lib.typ"
+authors = ["Mike Barkmin <mike@barkmin.eu>"]
+license = "MIT"
+description = "A library for helping with creating worksheets for math lessons."
+repository = "https://github.com/openpatch/typst-mathora"
+exclude = [
+  "tests",
+  "tests/**",
+  "examples",
+  "examples/**",
+  ".github",
+  ".github/*",
+  ".gitignore",
+  "*.pdf",
+  "**/*.pdf"
+]
+
+
