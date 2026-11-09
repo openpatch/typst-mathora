@@ -77,7 +77,7 @@
 }
 
 /// Finite numbers are rounded only here. The underlying value is preserved.
-#let zahl(wert, stellen: 3, prozent: false, einheit: none, naeherung: true) = {
+#let runde(wert, stellen: 3, prozent: false, einheit: none, naeherung: true) = {
   assert(
     type(stellen) == int and stellen >= 0 and stellen <= 12,
     message: "Stellenzahl zwischen 0 und 12 wählen.",

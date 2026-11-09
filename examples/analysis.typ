@@ -46,10 +46,10 @@ Nullstellen: $N = #a.loesungsmenge(a.nullstellen(g))$.
 *Wende- und Sattelpunkte*
 #a.punkttabelle(a.wendepunkte(g))
 
-#plot2d.plot(x-range: (-2.5, 2.5), y-range: (-5, 8), y-tick-step: 2,
-  grid: "major", size: (8, 5), {
-    plot2d.add(g, color: blue)
-    plot2d.add(dg, color: red, dashed: true)
+#plot2d.diagramm(x-bereich: (-2.5, 2.5), y-bereich: (-5, 8), y-schritt: 2,
+  gitter: "haupt", size: (8, 5), {
+    plot2d.graph(g, farbe: blue)
+    plot2d.graph(dg, farbe: red, gestrichelt: true)
   },
 )
 
@@ -91,8 +91,8 @@ Die berechneten Werte erfüllen beide Gleichungen; diese Probe läuft beim
 
 Die auf der ersten Seite bestimmte Funktion wird direkt gezeichnet:
 
-#plot2d.plot(x-range: (-2, 22), y-range: (0, 12), x-tick-step: 5,
-  y-tick-step: 2, grid: "major", size: (9, 4), {
-    plot2d.add(f, domain: (-2, 22))
+#plot2d.diagramm(x-bereich: (-2, 22), y-bereich: (0, 12), x-schritt: 5,
+  y-schritt: 2, gitter: "haupt", size: (9, 4), {
+    plot2d.graph(f, bereich: (-2, 22))
   },
 )

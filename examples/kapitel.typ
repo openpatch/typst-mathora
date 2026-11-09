@@ -12,8 +12,8 @@
 
 #let aktiv(n) = kapitel == "alle" or kapitel == str(n)
 #let fenster(f, von, bis) = (
-  x-range: (von, bis),
-  y-range: (
+  x-bereich: (von, bis),
+  y-bereich: (
     calc.min(0, a.minimum(f, intervall: (von, bis)).zahl) - 1,
     calc.max(0, a.maximum(f, intervall: (von, bis)).zahl) + 1,
   ),
@@ -68,12 +68,12 @@
       u.kriterium("grenzen", "schnittstellen", punkte: 2, afb: "I"),
       u.kriterium("integral", "teilintegrale", punkte: 3, afb: "II"),
     ),
-    skizze: () => plot2d.plot(
+    skizze: () => plot2d.diagramm(
       ..fenster(f, grenzen.first() - 0.5, grenzen.last() + 0.5),
       {
-        plot2d.add(f)
-        plot2d.hatch-area(f, ..grenzen)
-        plot2d.add-point(..a.nullstellendaten(f), funktion: f)
+        plot2d.graph(f)
+        plot2d.flaeche(f, ..grenzen)
+        plot2d.punkte(..a.nullstellendaten(f), funktion: f)
       },
     ),
   )
@@ -91,11 +91,11 @@
     sum,
     ausgabe: ausgabe,
     kriterien: (u.kriterium("summe", "summe", punkte: 2, afb: "II"),),
-    skizze: () => plot2d.plot(
+    skizze: () => plot2d.diagramm(
       ..fenster(sum-f, sum-eingaben.von, sum-eingaben.bis),
       {
-        plot2d.add-produktsumme(sum)
-        plot2d.add(sum-f)
+        plot2d.produktsumme(sum)
+        plot2d.graph(sum-f)
       },
     ),
   )
@@ -174,7 +174,7 @@
   #let schwelle = 5
   #let result = s.wahrscheinlichkeit(X, mindestens: schwelle)
   #u.aufgabe(
-    [Für $X tilde B(#X.n #text(";") #e.zahl(X.p, naeherung: false))$ bestimmen Sie $P(X>=#schwelle)$.],
+    [Für $X tilde B(#X.n #text(";") #e.runde(X.p, naeherung: false))$ bestimmen Sie $P(X>=#schwelle)$.],
     result,
     ausgabe: ausgabe,
     kriterien: (
@@ -186,7 +186,7 @@
   #let sicherheit = 0.95
   #let forecast = s.prognoseintervall(X, sicherheit: sicherheit)
   #u.aufgabe(
-    [Bestimmen Sie das kleinste symmetrische Prognoseintervall um den Erwartungswert mit mindestens #e.zahl(sicherheit, prozent: true, naeherung: false) Deckung.],
+    [Bestimmen Sie das kleinste symmetrische Prognoseintervall um den Erwartungswert mit mindestens #e.runde(sicherheit, prozent: true, naeherung: false) Deckung.],
     forecast,
     ausgabe: ausgabe,
     kriterien: (

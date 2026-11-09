@@ -48,23 +48,23 @@
   calc.floor(calc.min(0, ..y-werte)) - 1,
   calc.ceil(calc.max(0, ..y-werte)) + 1,
 )
-#let skizze() = plot2d.plot(
-  x-range: x-bereich,
-  y-range: y-bereich,
-  x-tick-step: (vorgaben.ende - vorgaben.start) / 4,
-  y-tick-step: calc.max(1, calc.ceil(
+#let skizze() = plot2d.diagramm(
+  x-bereich: x-bereich,
+  y-bereich: y-bereich,
+  x-schritt: (vorgaben.ende - vorgaben.start) / 4,
+  y-schritt: calc.max(1, calc.ceil(
     (y-bereich.last() - y-bereich.first()) / 6,
   )),
-  grid: "major",
+  gitter: "haupt",
   size: (8, 4),
   {
     // The requested mathematical interval is narrower than the padded viewport.
-    plot2d.add(f, domain: intervall, color: blue)
-    plot2d.add-point(
+    plot2d.graph(f, bereich: intervall, farbe: blue)
+    plot2d.punkte(
       (vorgaben.start, a.zahl(f, vorgaben.start)),
       (vorgaben.ende, a.zahl(f, vorgaben.ende)),
-      color: red,
-      label: [Vorgegebene Punkte],
+      farbe: red,
+      beschriftung: [Vorgegebene Punkte],
       funktion: f,
     )
   },

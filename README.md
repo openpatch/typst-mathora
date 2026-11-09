@@ -1,5 +1,10 @@
 # Mathora
 
+> **English:** mathora is a Typst library for German secondary-school
+> mathematics (NRW curriculum): exact calculations, worked solutions, marking
+> criteria and drawings from one set of inputs. Its API and documentation are in
+> German by design.
+
 Mathora hilft beim Erstellen von Mathematikaufgaben, Klausuren und Lösungen in
 Typst. Analysis, Algebra, Geometrie und Stochastik berechnen Ergebnisse aus
 gemeinsamen Vorgaben und liefern kurze Lösungen, auswählbare Bewertungsschritte
@@ -51,20 +56,21 @@ Ausgabe wird kürzer. Für ein Gleichungssystem verwenden Sie weiterhin
 | `steigung(2, -1.5)` | f′(2) = −1,5 |
 | `kruemmung(2)` | f″(2) = 0 |
 | `kruemmung(2, k: 3)` | f″(2) = 3 |
-| `hochpunkt(2, y: 5)` | Punkt und stationäre Stelle; Hochpunkt wird geprüft |
-| `tiefpunkt(2, y: 5)` | Punkt und stationäre Stelle; Tiefpunkt wird geprüft |
-| `extrempunkt(2, y: 5)` | Punkt und stationäre Stelle; Extremum wird geprüft |
-| `wendepunkt(2, y: 5)` | Punkt und f″(2) = 0; Krümmungswechsel wird geprüft |
-| `sattelpunkt(2, y: 5)` | Punkt, f′(2) = f″(2) = 0; Sattelpunkt wird geprüft |
+| `hochpunkt(2, 5)` | Punkt und stationäre Stelle; Hochpunkt wird geprüft |
+| `tiefpunkt(2, 5)` | Punkt und stationäre Stelle; Tiefpunkt wird geprüft |
+| `extrempunkt(2, 5)` | Punkt und stationäre Stelle; Extremum wird geprüft |
+| `wendepunkt(2, 5)` | Punkt und f″(2) = 0; Krümmungswechsel wird geprüft |
+| `sattelpunkt(2, 5)` | Punkt, f′(2) = f″(2) = 0; Sattelpunkt wird geprüft |
 
-Bei Hoch-, Tief-, Extrem-, Wende- und Sattelpunkten kann `y` entfallen, wenn
-nur die Stelle bekannt ist. `kruemmung(2)` fordert ausschließlich f″(2) = 0.
+Punkte stehen als `x, y` oder als Paar `(x, y)` – `punkt((2, 5))`,
+`hochpunkt(H)` mit `#let H = (2, 5)`. Bei Hoch-, Tief-, Extrem-, Wende- und
+Sattelpunkten kann `y` entfallen, wenn nur die Stelle bekannt ist. `kruemmung(2)` fordert ausschließlich f″(2) = 0.
 `wendepunkt(2)` fordert zusätzlich einen tatsächlichen Krümmungswechsel.
 
 ```typst
 #let g = analysis.steckbrief(grad: 3,
-  analysis.hochpunkt(0, y: 3),
-  analysis.tiefpunkt(4, y: -1),
+  analysis.hochpunkt(0, 3),
+  analysis.tiefpunkt(4, -1),
 )
 ```
 
@@ -143,24 +149,61 @@ Auch Paare `(($2x + y$, $5$), ($x - y$, $1$))` sind möglich.
 prüft sie durch Einsetzen. Nullstellen mit mehreren Lösungen werden mit
 `nullstellen` bestimmt.
 
+## Lösungen schreiben
+
+Für Musterlösungen gibt es kurze Verben, die fertig gesetzten Inhalt liefern –
+ohne `.map`, `.join` oder `eval` im Dokument:
+
+| Verb | Ergebnis |
+| --- | --- |
+| `zeige(f)`, `zeige(f, ableitung: 2)` | f(x) = …, f″(x) = … |
+| `zeige(f, an: 2)` | f(2) = …, auch mit `ableitung:` |
+| `zeige(f, ableitung: 2, an: 2, vorzeichen: true)` | f″(2) = −1,2 < 0 |
+| `zeige(f, an: 3, stellen: 2)` | f(3) ≈ … |
+| `zeige(T, name: $T$)` | T(40 \| 78) für berechnete Punkte und Paare |
+| `art(f, 2)` | „Hochpunkt“, „Tiefpunkt“, „Wendepunkt“, „Sattelpunkt“ oder `none` |
+| `bedingungen(sb)` | f(0) = 0, f′(0) = 0, … (`block: true` untereinander) |
+| `gleichungen(sb)` | das LGS zwischen zwei Strichen |
+| `koeffizienten(sb)` | a = −1, b = 2, … |
+| `probe(sb)` | jede Bedingung mit eingesetzter Funktion |
+| `runde(1.2345, stellen: 2)` | ≈ 1,23 |
+
+`sb` ist ein Ergebnis von `steckbrief`. `steckbrief(..., dezimal: true)` zeigt
+abbrechende Zahlen überall als Dezimalzahl. `extrempunkte(f, art: "Hochpunkt")`
+filtert, `extrempunkte(f, bei: 2)` liefert den einen Punkt an der Stelle 2.
+
+```typst
+#let g = ma.steckbrief(grad: 3, ma.punkt(0, -4), ma.punkt(2, 0),
+  ma.steigung(2, 0), ma.kruemmung(3), name: $g$, dezimal: true)
+
+Bedingungen: #ma.bedingungen(g) \
+Einsetzen: #ma.probe(g) – alle erfüllt. \
+#ma.zeige(g, ableitung: 2, an: 2, vorzeichen: true): In $T$ liegt ein #ma.art(g, 2).
+```
+
 ## Dieselbe Funktion zeichnen
 
 ```typst
 #import "@local/mathora:0.1.0": plot2d
 
-#plot2d.plot(x-range: (-2, 2), y-range: (-1, 5), {
-  plot2d.add(f)
-  plot2d.add(analysis.ableitung(f), dashed: true)
+#plot2d.diagramm(x-bereich: (-2, 2), y-bereich: (-1, 5), {
+  plot2d.graph(f)
+  plot2d.graph(analysis.ableitung(f), gestrichelt: true)
 })
 ```
 
-`plot2d.add`, `plot2d.add-tangent` und `plot2d.hatch-area` akzeptieren die
+`plot2d.graph`, `plot2d.tangente` und `plot2d.flaeche` akzeptieren die
 Funktion direkt. Ableitung und Stammfunktion können genauso gezeichnet werden.
-Für Mathora-Funktionen verwendet `plot2d.add-tangent` die symbolische Ableitung.
+Für Mathora-Funktionen verwendet `plot2d.tangente` die symbolische Ableitung.
 Für einfache Typst-Funktionen bleibt die numerische Tangente verfügbar.
-`plot2d.add(f)` verwendet das tatsächliche Plotfenster und trennt erhaltene
+`plot2d.graph(f)` verwendet das tatsächliche Plotfenster und trennt erhaltene
 Definitionslücken; offene Ränder benötigen ein ausdrückliches y-Fenster.
-`add-point(..., funktion: f)` prüft Zugehörigkeit und Sichtbarkeit.
+`plot2d.punkte(..., funktion: f)` prüft Zugehörigkeit und Sichtbarkeit.
+
+**Namensregel:** Funktionen und ihre eigenen Parameter heißen deutsch
+(`diagramm`, `graph`, `beschriftung:`, `farbe:`, `gestrichelt:`). Was
+unverändert an Typst oder CeTZ geht, behält dort seinen Namen: `fill`,
+`stroke`, `size`, `style`, `name`, `anchor` und CeTZ-Anker wie `south-face`.
 
 ## Selbstkontrolle, Erwartungshorizont und Musterlösung
 
@@ -239,7 +282,7 @@ Prozent und Einheiten; `bereiche` beschreibt Intervalle und Ausschlüsse.
 `unterricht.aufgabe` verbindet ein Ergebnis mit den vier Dokumentvarianten.
 `plot2d` und `plot3d` verwenden die berechneten Graph-/Punkt-/Geometriedaten
 und prüfen Pflichtpunkte. `gleiche-einheiten:true` verwendet bei ausdrücklich
-gewähltem `y-range:` denselben Längenmaßstab auf beiden 2D-Achsen.
+gewähltem `y-bereich:` denselben Längenmaßstab auf beiden 2D-Achsen.
 
 Fertige Vorschauen: [Klausurblatt](examples/klausur-aufgaben.pdf),
 [Klausur-Musterlösung](examples/klausur-musterloesung.pdf) und

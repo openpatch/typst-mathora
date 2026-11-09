@@ -2,8 +2,8 @@
 #import "geometrie.typ" as geometrie
 #import "analysis.typ" as analysis
 
-/// Plot a finite parameter segment of the exact mathematical line.
-#let add-gerade(g, parameter: (-2, 2), style: (:), label: auto) = {
+/// Zeichnet ein endliches Stück der Geraden für den Parameterbereich.
+#let gerade(g, parameter: (-2, 2), style: (:), beschriftung: auto) = {
   assert(g.art == "gerade" and parameter.first() < parameter.last())
   let point(t) = geometrie
     ._add(g._p, geometrie._scale(g._v, analysis._ausdruck(t)))
@@ -13,20 +13,20 @@
       type: "line",
       from: point(parameter.first()),
       to: point(parameter.last()),
-      label: if label == auto { g.name } else { label },
+      label: if beschriftung == auto { g.name } else { beschriftung },
       style: style,
       pflicht: true,
     ),
   )
 }
-/// A plane patch is explicitly bounded; it never suggests the whole plane is finite.
-#let add-ebene(
+/// Zeichnet ein begrenztes Stück der Ebene (Parameterbereiche r und s).
+#let ebene(
   E,
   r: (0, 1),
   s: (0, 1),
   dreieck: false,
   style: (:),
-  label: auto,
+  beschriftung: auto,
 ) = {
   assert(E.art == "ebene" and r.first() < r.last() and s.first() < s.last())
   let pairs = if dreieck {
@@ -49,13 +49,14 @@
     (
       type: "plane",
       points: points,
-      label: if label == auto { E.name } else { label },
+      label: if beschriftung == auto { E.name } else { beschriftung },
       style: style,
       pflicht: true,
     ),
   )
 }
-#let add-schnitt(result, label: $S$, style: (:)) = {
+/// Zeichnet den Schnittpunkt aus `geometrie.schnitt`.
+#let schnittpunkt(result, beschriftung: $S$, style: (:)) = {
   assert(
     result.koordinaten != none,
     message: "Dieser Lagefall hat keinen einzelnen Schnittpunkt.",
@@ -64,13 +65,15 @@
     (
       type: "point",
       pt: result.koordinaten,
-      label: label,
+      label: beschriftung,
       style: style,
       pflicht: true,
     ),
   )
 }
-#let add-winkel(v, w, from: (0, 0, 0), style: (:)) = {
+/// Schreibt den Winkel zwischen v und w zwischen die beiden Vektoren.
+#let winkel(v, w, von: (0, 0, 0), style: (:)) = {
+  let from = von
   let value = geometrie.winkel(v, w)
   let vv = geometrie._vector(v).map(analysis._reell)
   let ww = geometrie._vector(w).map(analysis._reell)
@@ -94,121 +97,112 @@
 
 // --- Primitives — return data records, rendered by plot() ---
 
-/// Adds a single point to the 3D plot.
-///
-/// Returns a data record array to be passed as part of the `body` of `plot`.
+/// Zeichnet einen Punkt.
 ///
 /// ```example
 /// #cetz.canvas(length: 0.45cm, {
-///   plot3d.plot(
-///     x-max: 4, y-max: 4, z-max: 3, tick-step: 1, size: (6, 4),
-///     { plot3d.add-point((2, 3, 1), label: $A$, style: (fill: blue)) }
+///   plot3d.diagramm(
+///     x-max: 4, y-max: 4, z-max: 3, schritt: 1, size: (6, 4),
+///     { plot3d.punkt((2, 3, 1), beschriftung: $A$, style: (fill: blue)) }
 ///   )
 /// })
 /// ```
 ///
 /// -> array
-#let add-point(
-  /// The 3D coordinates of the point as a tuple `(x, y, z)`.
+#let punkt(
+  /// Die Koordinaten `(x, y, z)`.
   /// -> array
-  pt,
-  /// An optional label to display next to the point.
+  p,
+  /// Beschriftung neben dem Punkt.
   /// -> content | none
-  label: none,
-  /// Style overrides. Supported keys:
-  /// - `fill` (`color`): fill colour of the dot (default: `black`)
-  /// - `radius` (`float`): radius of the dot in canvas units (default: `0.08`)
+  beschriftung: none,
+  /// CeTZ-Stil: `fill` (Farbe, Standard `black`), `radius` (Standard `0.08`),
+  /// `label: (offset: …, angle: …)` für die Lage der Beschriftung.
   /// -> dictionary
   style: (:),
 ) = {
-  ((type: "point", pt: pt, label: label, style: style),)
+  ((type: "point", pt: p, label: beschriftung, style: style),)
 }
 
-/// Adds a line segment to the 3D plot.
-///
-/// Returns a data record array to be passed as part of the `body` of `plot`.
+/// Zeichnet eine Strecke.
 ///
 /// ```example
 /// #cetz.canvas(length: 0.45cm, {
-///   plot3d.plot(
-///     x-max: 4, y-max: 4, z-max: 3, tick-step: 1, size: (6, 4),
-///     { plot3d.add-line(from: (1, 1, 0), to: (3, 3, 2), label: $l$) }
+///   plot3d.diagramm(
+///     x-max: 4, y-max: 4, z-max: 3, schritt: 1, size: (6, 4),
+///     { plot3d.strecke(von: (1, 1, 0), bis: (3, 3, 2), beschriftung: $l$) }
 ///   )
 /// })
 /// ```
 ///
 /// -> array
-#let add-line(
-  /// The starting 3D coordinates `(x, y, z)`.
+#let strecke(
+  /// Anfangspunkt `(x, y, z)`.
   /// -> array
-  from: (0, 0, 0),
-  /// The ending 3D coordinates `(x, y, z)`.
+  von: (0, 0, 0),
+  /// Endpunkt `(x, y, z)`.
   /// -> array
-  to: (0, 0, 0),
-  /// An optional label displayed at the midpoint of the line.
+  bis: (0, 0, 0),
+  /// Beschriftung in der Mitte der Strecke.
   /// -> content | none
-  label: none,
-  /// Style overrides. Supported keys:
-  /// - `paint` (`color`): stroke colour (default: `black`)
-  /// - `thickness` (`length`): stroke thickness (default: `1.3pt`)
-  /// - `dash` (`str | none`): dash pattern (default: `none`)
+  beschriftung: none,
+  /// CeTZ-Stil: `paint` (Standard `black`), `thickness` (Standard `1.3pt`),
+  /// `dash` (Standard `none`).
   /// -> dictionary
   style: (:),
 ) = {
-  ((type: "line", from: from, to: to, label: label, style: style),)
+  ((type: "line", from: von, to: bis, label: beschriftung, style: style),)
 }
 
-/// Adds a vector (arrow) to the 3D plot.
-///
-/// Returns a data record array to be passed as part of the `body` of `plot`.
+/// Zeichnet einen Vektor als Pfeil.
 ///
 /// ```example
 /// #cetz.canvas(length: 0.45cm, {
-///   plot3d.plot(
-///     x-max: 4, y-max: 4, z-max: 3, tick-step: 1, size: (6, 4),
-///     { plot3d.add-vector((1, 2, 2), label: $bold(v)$) }
+///   plot3d.diagramm(
+///     x-max: 4, y-max: 4, z-max: 3, schritt: 1, size: (6, 4),
+///     { plot3d.vektor((1, 2, 2), beschriftung: $bold(v)$) }
 ///   )
 /// })
 /// ```
 ///
 /// -> array
-#let add-vector(
-  /// The vector components as a tuple `(dx, dy, dz)`.
+#let vektor(
+  /// Die Komponenten `(dx, dy, dz)`.
   /// -> array
-  vec,
-  /// The tail 3D coordinates `(x, y, z)` of the vector.
+  v,
+  /// Fußpunkt `(x, y, z)` des Pfeils.
   /// -> array
-  from: (0, 0, 0),
-  /// An optional label displayed near the vector tip.
+  von: (0, 0, 0),
+  /// Beschriftung an der Pfeilspitze.
   /// -> content | none
-  label: none,
-  /// Style overrides. Supported keys:
-  /// - `paint` (`color`): arrow colour (default: `black`)
+  beschriftung: none,
+  /// CeTZ-Stil: `paint` (Standard `black`).
   /// -> dictionary
   style: (:),
 ) = {
-  ((type: "vector", vec: vec, from: from, label: label, style: style),)
+  ((type: "vector", vec: v, from: von, label: beschriftung, style: style),)
 }
 
 // --- Core 3D plot ---
 // Primitives are passed as positional arguments after the named parameters.
 
-/// Draws a 3D coordinate system using oblique cabinet projection.
+/// Zeichnet ein räumliches Koordinatensystem in Schrägbildprojektion
+/// (Kavalierperspektive).
 ///
-/// The _zy_-plane is rendered true-to-scale; the _x_-axis is foreshortened at 45°.
-/// Plot elements produced by `add-point`, `add-line`, and `add-vector` are
-/// passed as positional arguments via `body`.
+/// Die _zy_-Ebene erscheint unverzerrt, die _x_-Achse verkürzt unter 45°.
+/// Die Elemente aus `punkt`, `strecke`, `vektor`, `gerade`, `ebene` …
+/// werden als Positionsargumente übergeben.
 ///
 /// ```example
 /// #cetz.canvas(length: 0.45cm, {
-///   plot3d.plot(
+///   plot3d.diagramm(
 ///     x-max: 5, y-max: 5, z-max: 4,
-///     size: (8, 5), tick-step: 1, grid: "both",
+///     size: (8, 5), schritt: 1, gitter: "beide",
 ///     {
-///       plot3d.add-point((4, 0, 0), label: $A$, style: (fill: blue))
-///       plot3d.add-vector((0, 3, 2), from: (4, 0, 0), label: $bold(v)$)
-///       plot3d.add-line(
-///         from: (4, 0, 0), to: (4, 3, 0),
+///       plot3d.punkt((4, 0, 0), beschriftung: $A$, style: (fill: blue))
+///       plot3d.vektor((0, 3, 2), von: (4, 0, 0), beschriftung: $bold(v)$)
+///       plot3d.strecke(
+///         von: (4, 0, 0), bis: (4, 3, 0),
 ///         style: (paint: red, dash: "dashed"),
 ///       )
 ///     }
@@ -217,53 +211,59 @@
 /// ```
 ///
 /// -> array
-#let plot(
-  /// Minimum value on the x-axis.
+#let diagramm(
+  /// Kleinster Wert auf der x-Achse.
   /// -> int | float
   x-min: 0,
-  /// Maximum value on the x-axis.
+  /// Größter Wert auf der x-Achse.
   /// -> int | float
   x-max: 7,
-  /// Label for the x-axis.
+  /// Beschriftung der x-Achse.
   /// -> content
-  x-label: $x$,
-  /// Minimum value on the y-axis.
+  x-beschriftung: $x$,
+  /// Kleinster Wert auf der y-Achse.
   /// -> int | float
   y-min: 0,
-  /// Maximum value on the y-axis.
+  /// Größter Wert auf der y-Achse.
   /// -> int | float
   y-max: 7,
-  /// Label for the y-axis.
+  /// Beschriftung der y-Achse.
   /// -> content
-  y-label: $y$,
-  /// Minimum value on the z-axis.
+  y-beschriftung: $y$,
+  /// Kleinster Wert auf der z-Achse.
   /// -> int | float
   z-min: 0,
-  /// Maximum value on the z-axis.
+  /// Größter Wert auf der z-Achse.
   /// -> int | float
   z-max: 4,
-  /// Label for the z-axis.
+  /// Beschriftung der z-Achse.
   /// -> content
-  z-label: $z$,
-  /// Which grid lines to draw. One of `"major"`, `"minor"`, `"both"`, or `"none"`.
+  z-beschriftung: $z$,
+  /// Welche Gitterlinien: `"haupt"`, `"fein"`, `"beide"` oder `"kein"`.
   /// -> str
-  grid: "major",
-  /// Spacing between major grid lines in data units.
+  gitter: "haupt",
+  /// Abstand der Hauptgitterlinien.
   /// -> int | float
-  grid-size: 1,
-  /// Spacing between minor grid lines in data units.
+  gitterweite: 1,
+  /// Abstand der feinen Gitterlinien.
   /// -> int | float
-  minor-grid-size: 0.5,
-  /// Spacing between axis tick marks in data units.
+  feingitterweite: 0.5,
+  /// Abstand der Achsenstriche.
   /// -> int | float
-  tick-step: 2,
-  /// Plot canvas size as `(width, height)` in CeTZ canvas units.
+  schritt: 2,
+  /// Größe der Zeichenfläche `(Breite, Höhe)` in CeTZ-Einheiten.
   /// -> array
   size: (10, 6),
-  /// Plot elements (data records from `add-point`, `add-line`, `add-vector`),
-  /// passed as positional arguments.
+  /// Die Elemente aus `punkt`, `strecke`, `vektor`, … als Positionsargumente.
   ..body,
 ) = {
+  assert(
+    gitter in ("haupt", "fein", "beide", "kein"),
+    message: "gitter: \"haupt\", \"fein\", \"beide\" oder \"kein\".",
+  )
+  let grid = (haupt: "major", fein: "minor", beide: "both", kein: "none").at(gitter)
+  let (x-label, y-label, z-label) = (x-beschriftung, y-beschriftung, z-beschriftung)
+  let (grid-size, minor-grid-size, tick-step) = (gitterweite, feingitterweite, schritt)
   import cetz.draw: circle, content, line
   assert(
     x-min < x-max

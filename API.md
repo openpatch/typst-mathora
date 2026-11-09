@@ -22,6 +22,24 @@ behalten `.formel`, `.graph`, `.name` und `.variable`. Punktdaten behalten
 exakte `.x`/`.y` und numerische `.koordinaten`. Skalare der bisherigen API
 bleiben darstellbare Mathematik; `a.zahl` liefert den numerischen Funktionswert.
 
+## Lösungen schreiben
+
+| Verb | Ergebnis |
+| --- | --- |
+| `a.zeige(f, ableitung: 0, an: none, name: auto, vorzeichen: false, stellen: none, block: false)` | Funktionsgleichung, Funktionswert (`an:`) oder Punkt `T(x \| y)`; `vorzeichen: true` hängt `< 0`/`> 0` an, `stellen:` rundet mit ≈ |
+| `a.art(f, x)` | `"Hochpunkt"`, `"Tiefpunkt"`, `"Wendepunkt"`, `"Sattelpunkt"` oder `none` |
+| `a.bedingungen(sb, block: false)` | Steckbriefbedingungen im Fließtext oder als LGS |
+| `a.gleichungen(sb, ..lgs-optionen)` | das lineare Gleichungssystem |
+| `a.koeffizienten(sb)` | „a = …, b = …“ |
+| `a.probe(sb)` | Bedingungen mit eingesetzter Funktion |
+| `a.runde(wert, stellen: 3, prozent: false, einheit: none, naeherung: true)` | gerundete Anzeige mit Dezimalkomma |
+| `a.extrempunkte(f, art: none, bei: none)`, `a.wendepunkte(...)` | `art:` filtert, `bei:` liefert genau einen Punkt |
+
+Punktbedingungen nehmen `x, y`, ein Paar `(x, y)` oder nur `x`:
+`a.punkt((2, 5))`, `a.hochpunkt(2, 5)`, `a.hochpunkt(2)`.
+`a.steckbrief(..., dezimal: true)` zeigt abbrechende Zahlen in Funktion,
+Bedingungen, LGS, Koeffizienten und Probe als Dezimalzahl.
+
 `loesung`, `schritt` und `rechenweg` stehen auch in `algebra`, `geometrie`,
 `stochastik` und `ergebnisse` bereit. Verfügbare Schrittnamen sind in
 `result.schritte.map(s => s.id)` nachlesbar. Unbekannte Namen werden gemeldet.
@@ -50,7 +68,7 @@ weiter mit demselben ungerundeten Ergebnis:
 #let P = s.wahrscheinlichkeit(s.binomial(n:20,p:0.3), mindestens:5)
 #u.aufgabe([Berechnen Sie die Trefferwahrscheinlichkeit.], P,
   ausgabe:"selbstkontrolle",
-  loesung:r => [$P$ #e.zahl(r.zahl, stellen:2, prozent:true)],
+  loesung:r => [$P$ #e.runde(r.zahl, stellen:2, prozent:true)],
 )
 ```
 
@@ -221,26 +239,35 @@ theoretische Verteilung bleiben getrennt. `boxplot`, `diagramm(...,art:
 
 ## Zeichnungen, Formatierung und Prüfung
 
-`plot2d.add(f)` verwendet das Plotfenster; Teilgraphen werden an erhaltenen
-Definitionslücken und stückweisen Grenzen getrennt. Offene/ausgeschlossene
-Ränder brauchen ein ausdrückliches y-Fenster. `add-point(...,funktion:f)`
-prüft exakte Zugehörigkeit und Pflichtpunkt-Sichtbarkeit; `pflicht:false`
-kennzeichnet absichtliche Ausschnitte. `add-tangent` verwendet für Mathora-
-Funktionen die symbolische Ableitung, `add-normal` behandelt vertikale Geraden.
-`hatch-area(f,a,b,between:g)` und `add-produktsumme` verwenden Rechendaten.
+`plot2d.diagramm(x-bereich:, y-bereich:, x-schritt:, y-schritt:, gitter:
+"beide"/"haupt"/"kein", feinschritt:, achsen: "schulbuch"/"kasten"/"links"/"keine",
+rahmen:, x-beschriftung:, y-beschriftung:, x-einheit:, y-einheit:, size:)` ist
+das Koordinatensystem. `plot2d.graph(f, bereich:, farbe:, gestrichelt:, dicke:,
+beschriftung:, stuetzstellen:, fuellen:)` verwendet das Plotfenster; Teilgraphen
+werden an erhaltenen Definitionslücken und stückweisen Grenzen getrennt.
+Offene/ausgeschlossene Ränder brauchen ein ausdrückliches y-Fenster.
+`plot2d.punkte(...,funktion:f, beschriftung:, farbe:, marke:, groesse:)` prüft
+exakte Zugehörigkeit und Pflichtpunkt-Sichtbarkeit; `pflicht:false`
+kennzeichnet absichtliche Ausschnitte. `plot2d.tangente` verwendet für Mathora-
+Funktionen die symbolische Ableitung, `plot2d.normale` behandelt vertikale
+Geraden. `plot2d.flaeche(f,a,b,zwischen:g)` und `plot2d.produktsumme` verwenden
+Rechendaten; `plot2d.waagerechte(y)` und `plot2d.senkrechte(x)` ziehen Hilfslinien.
 Variable, `x-einheit:` und `y-einheit:` werden an den Achsen geführt; eine
 widersprüchliche Variablenbeschriftung wird gemeldet.
 `gleiche-einheiten:true` passt die Zeichnung in `size:` ein und verwendet
-auf beiden Achsen dieselbe Länge pro Einheit. Dafür `y-range:` ausdrücklich
+auf beiden Achsen dieselbe Länge pro Einheit. Dafür `y-bereich:` ausdrücklich
 angeben, etwa für geometrische Winkel-/Längenbilder. Gitterschritte müssen
 positiv und endlich sein.
 
-`plot3d.add-gerade`, `add-ebene`, `add-schnitt`, `add-winkel` nehmen
-mathematische Objekte. Ebenenausschnitte und Geradensegmente sind ausdrücklich
+`plot3d.diagramm(x-min:, x-max:, …, gitter: "haupt"/"fein"/"beide"/"kein",
+gitterweite:, feingitterweite:, schritt:, size:)` ist das räumliche
+Koordinatensystem; `plot3d.punkt`, `plot3d.strecke(von:, bis:)` und
+`plot3d.vektor(v, von:)` zeichnen Zahlentupel. `plot3d.gerade`, `plot3d.ebene`,
+`plot3d.schnittpunkt`, `plot3d.winkel` nehmen mathematische Objekte. Ebenenausschnitte und Geradensegmente sind ausdrücklich
 begrenzt; Pflichtobjekte werden gegen das 3D-Fenster geprüft. Das Schrägbild
 bewahrt räumliche Winkel/Längen nicht; Winkelbeschriftungen kommen aus der Rechnung.
 
-`e.zahl(0.12345,stellen:2,prozent:true,einheit:none)` rundet nur bei der
+`e.runde(0.12345,stellen:2,prozent:true,einheit:none)` (auch als `a.runde`) rundet nur bei der
 Anzeige, mit Dezimalkomma und ≈. `e.umrechnen(1,von:"l",nach:"cm³")` rechnet
 über exakte Faktoren; `exakt:true` gibt Mathematik zurück. Dimensionen müssen
 übereinstimmen. Monat/Jahr brauchen `tage-pro-monat:`/`tage-pro-jahr:`.

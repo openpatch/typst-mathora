@@ -515,7 +515,7 @@
   }
   if exact { number = engine._reell(term) }
   let answer = if exact { $P = #cas.to-typst(term)$ } else {
-    e.zahl(number, stellen: 8)
+    e.runde(number, stellen: 8)
   }
   e.ergebnis(
     "wahrscheinlichkeit",
@@ -672,7 +672,7 @@
       _show(if kumuliert { sum } else { X._pmf-exakt.at(k) })
     } else {
       sum-float += X._pmf.at(k)
-      e.zahl(if kumuliert { sum-float } else { X._pmf.at(k) }, stellen: 8)
+      e.runde(if kumuliert { sum-float } else { X._pmf.at(k) }, stellen: 8)
     }
     rows += (str(k), value)
   }
@@ -792,7 +792,7 @@
   }
   assert(coverage >= target - 1e-14)
   let bounds = (selected.first(), selected.last())
-  let answer = [#math.lr($[$ + $#bounds.first() #text(";") #bounds.last()$ + $]$); Deckung #e.zahl(coverage, prozent: true).]
+  let answer = [#math.lr($[$ + $#bounds.first() #text(";") #bounds.last()$ + $]$); Deckung #e.runde(coverage, prozent: true).]
   e.ergebnis(
     "prognoseintervall",
     answer,
@@ -806,7 +806,7 @@
     schritte: (
       e.eintrag("zentrum", "Erwartungswert als Zentrum", $mu = #mean$),
       e.eintrag("deckung", "Binomiale Deckung", answer),
-      e.eintrag("minimalitaet", "Voriger kleinerer Radius", e.zahl(
+      e.eintrag("minimalitaet", "Voriger kleinerer Radius", e.runde(
         previous,
         prozent: true,
       )),
@@ -1080,7 +1080,7 @@
     let dx = breite / values.len()
     line((0, 0), (breite, 0))
     line((0, 0), (0, hoehe))
-    content((-0.8, hoehe), e.zahl(top, stellen: 3))
+    content((-0.8, hoehe), e.runde(top, stellen: 3))
     for (i, value) in values.enumerate() {
       rect(
         (i * dx + 0.05 * dx, 0),
@@ -1132,7 +1132,7 @@
             1.4 * radius * calc.cos((angle + end) / 2),
             1.4 * radius * calc.sin((angle + end) / 2),
           ),
-          [#_show(D._werte.at(i)) #e.zahl(fraction, prozent: true)],
+          [#_show(D._werte.at(i)) #e.runde(fraction, prozent: true)],
         )
       }
       start += fraction

@@ -79,7 +79,7 @@
   let deg = calc.acos(calc.clamp(cosine, -1, 1)) / 1deg
   e.ergebnis(
     "winkel",
-    e.zahl(deg, einheit: "°"),
+    e.runde(deg, einheit: "°"),
     exakt: false,
     probe: true,
     zahl: deg,
@@ -94,7 +94,7 @@
         "Cosinus aus Skalarprodukt und Längen",
         $cos(alpha) = #cosine$,
       ),
-      e.eintrag("loesung", "Winkel", e.zahl(deg, einheit: "°")),
+      e.eintrag("loesung", "Winkel", e.runde(deg, einheit: "°")),
     ),
   )
 }
@@ -317,13 +317,13 @@
   let value = 90 - alpha.zahl
   e.ergebnis(
     "schnittwinkel",
-    e.zahl(value, einheit: "°"),
+    e.runde(value, einheit: "°"),
     exakt: false,
     probe: true,
     zahl: value,
     schritte: alpha.schritte
       + (
-        e.eintrag("komplement", "Ergänzung zum rechten Winkel", e.zahl(
+        e.eintrag("komplement", "Ergänzung zum rechten Winkel", e.runde(
           value,
           einheit: "°",
         )),
@@ -522,7 +522,7 @@
   let angle = calc.asin(engine._reell(cas.div(aa, cc))) / 1deg
   e.ergebnis(
     "rechtwinkliges-dreieck",
-    [$a = #cas.to-typst(_norm(aa)), quad b = #cas.to-typst(_norm(bb)), quad c = #cas.to-typst(_norm(cc))$; #e.zahl(angle, einheit: "°")],
+    [$a = #cas.to-typst(_norm(aa)), quad b = #cas.to-typst(_norm(bb)), quad c = #cas.to-typst(_norm(cc))$; #e.runde(angle, einheit: "°")],
     probe: true,
     seiten: (
       cas.to-typst(_norm(aa)),
@@ -537,7 +537,7 @@
         "Pythagoras und trigonometrische Verhältnisse",
         $"a"^2+"b"^2="c"^2, quad sin(#sym.alpha)="a"/"c", quad cos(#sym.alpha)="b"/"c"$,
       ),
-      e.eintrag("winkel", "Spitze Winkel ergänzen sich zu 90°", e.zahl(
+      e.eintrag("winkel", "Spitze Winkel ergänzen sich zu 90°", e.runde(
         angle,
         einheit: "°",
       )),

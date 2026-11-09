@@ -1,10 +1,10 @@
-// plot2d.typ - school coordinate systems around CeTZ-Plot.
+// plot2d.typ – Koordinatensysteme in Schulschreibweise auf Basis von CeTZ-Plot.
 //
-// A wrapper that absorbs the boilerplate repeated in every exam figure:
-// the canvas, the school-book axes, the tick steps, the boxed frame, and
-// the eqalc `math-to-data` conversion from `$f(x) = ...$` to a plottable
-// function. Functions are passed as math expressions; the label shown in
-// the legend defaults to the function's name.
+// Nimmt den Vorspann ab, der sich in jeder Klausurgrafik wiederholt: Leinwand,
+// Schulbuchachsen, Achsenschritte, Rahmen und die Umwandlung von
+// `$f(x) = ...$` in eine zeichenbare Funktion (eqalc `math-to-data`).
+// Eigene Parameter heißen deutsch; was unverändert an CeTZ geht (`size`,
+// `fill`, `style`), behält den CeTZ-Namen.
 //
 // Pinned to the versions the materials use: cetz 0.4.2, cetz-plot 0.1.3,
 // eqalc 0.1.4.
@@ -15,14 +15,14 @@
 #import "analysis.typ" as analysis
 
 /// Checks actual coordinates and required visibility before drawing.
-#let pruefe(f, x-range: (-5, 5), y-range: auto, punkte: ()) = {
+#let pruefe(f, x-bereich: (-5, 5), y-bereich: auto, punkte: ()) = {
   assert(
-    x-range.len() == 2 and x-range.first() < x-range.last(),
+    x-bereich.len() == 2 and x-bereich.first() < x-bereich.last(),
     message: "Das Plotfenster benötigt zwei aufsteigende x-Grenzen.",
   )
-  if y-range != auto {
+  if y-bereich != auto {
     assert(
-      y-range.first() < y-range.last(),
+      y-bereich.first() < y-bereich.last(),
       message: "Aufsteigende y-Grenzen wählen.",
     )
   }
@@ -30,13 +30,13 @@
     let xy = if type(p) == dictionary { p.koordinaten } else { p }
     assert(
       xy.len() == 2
-        and x-range.first() <= xy.first()
-        and xy.first() <= x-range.last(),
+        and x-bereich.first() <= xy.first()
+        and xy.first() <= x-bereich.last(),
       message: "Ein Pflichtpunkt liegt außerhalb des x-Fensters.",
     )
-    if y-range != auto {
+    if y-bereich != auto {
       assert(
-        y-range.first() <= xy.last() and xy.last() <= y-range.last(),
+        y-bereich.first() <= xy.last() and xy.last() <= y-bereich.last(),
         message: "Ein Pflichtpunkt liegt außerhalb des y-Fensters.",
       )
     }
@@ -84,63 +84,72 @@
   }
 }
 
-/// A school coordinate system with one or more function graphs. Call it in
-/// place of the `cetz.canvas` + `plot.plot` boilerplate and put `add`,
-/// `add-point`, `add-tangent`, `hatch-area`, ... calls in its body.
+// CeTZ-Werte zu den deutschen Werten von `gitter` und `achsen`.
+#let _gitter = (beide: "both", haupt: "major", kein: "none")
+#let _achsen = (schulbuch: "school-book", kasten: "scientific", links: "left", keine: none)
+
+/// Ein Koordinatensystem in Schulschreibweise mit einem oder mehreren Graphen.
+/// Ersetzt den Vorspann aus `cetz.canvas` und `plot.plot`; in den Rumpf kommen
+/// `graph`, `punkte`, `tangente`, `flaeche`, … .
 ///
 /// ```example
-/// #plot2d.plot(x-range: (-2, 2), y-range: (-2, 4), size: (5, 5), {
-///   plot2d.add($f(x) = x^2$)
+/// #plot2d.diagramm(x-bereich: (-2, 2), y-bereich: (-2, 4), size: (5, 5), {
+///   plot2d.graph($f(x) = x^2$)
 /// })
 /// ```
 ///
 /// -> content
-#let plot(
-  /// Visible x-range.
+#let diagramm(
+  /// Sichtbarer x-Bereich.
   /// -> array
-  x-range: (-5, 5),
-  /// Visible y-range; `auto` lets the data decide.
+  x-bereich: (-5, 5),
+  /// Sichtbarer y-Bereich; `auto` richtet sich nach den Daten.
   /// -> array | auto
-  y-range: auto,
-  /// Distance between labelled x-ticks; `auto` lets the data decide.
+  y-bereich: auto,
+  /// Abstand der beschrifteten Striche auf der x-Achse; `auto` nach den Daten.
   /// -> int | auto
-  x-tick-step: 1,
-  /// Distance between labelled y-ticks; `auto` lets the data decide.
+  x-schritt: 1,
+  /// Abstand der beschrifteten Striche auf der y-Achse; `auto` nach den Daten.
   /// -> int | auto
-  y-tick-step: auto,
-  /// `"both"` (major and minor lines), `"major"` or `"none"`.
-  /// -> string
-  grid: "both",
-  /// Step of the minor grid lines; `auto` reuses the major tick step.
+  y-schritt: auto,
+  /// `"beide"` (Haupt- und Feinlinien), `"haupt"` oder `"kein"`.
+  /// -> str
+  gitter: "beide",
+  /// Abstand der feinen Gitterlinien; `auto` nimmt den Achsenschritt.
   /// -> int | auto
-  minor-step: auto,
-  /// Canvas size in cm.
+  feinschritt: auto,
+  /// Größe der Zeichenfläche in cm.
   /// -> array
   size: (6, 6),
-  /// Fit the requested size with equal physical lengths per axis unit.
-  /// Requires an explicit y-range.
+  /// Passt die Größe so an, dass eine Einheit auf beiden Achsen gleich lang ist.
+  /// Braucht einen ausdrücklichen y-Bereich.
   gleiche-einheiten: false,
-  /// Axis style; `"school-book"` draws the classic cross axes.
-  /// -> string
-  axis-style: "school-book",
-  /// Whether to draw the black frame around the plot, as on exam sheets.
+  /// Achsenstil: `"schulbuch"` (Achsenkreuz), `"kasten"`, `"links"` oder `"keine"`.
+  /// -> str
+  achsen: "schulbuch",
+  /// Ob ein schwarzer Rahmen um das Diagramm gezogen wird, wie auf Klausurbögen.
   /// -> bool
-  frame: true,
-  x-label: auto,
-  y-label: $y$,
+  rahmen: true,
+  /// Beschriftung der x-Achse; `auto` nimmt die Funktionsvariable.
+  x-beschriftung: auto,
+  /// Beschriftung der y-Achse.
+  y-beschriftung: $y$,
   x-einheit: none,
   y-einheit: none,
-  /// The plot body: `add`, `add-point`, `add-tangent`, ... calls.
+  /// Der Rumpf: `graph`, `punkte`, `tangente`, … .
   /// -> content
   body,
 ) = {
-  let _ = pruefe(none, x-range: x-range, y-range: y-range)
+  assert(gitter in _gitter, message: "gitter: \"beide\", \"haupt\" oder \"kein\".")
+  assert(achsen in _achsen, message: "achsen: \"schulbuch\", \"kasten\", \"links\" oder \"keine\".")
+  let grid = _gitter.at(gitter)
+  let _ = pruefe(none, x-bereich: x-bereich, y-bereich: y-bereich)
   assert(
     size.len() == 2
       and size.all(v => type(v) in (int, float) and v > 0 and v != calc.inf),
     message: "Zwei positive endliche Zeichnungsgrößen wählen.",
   )
-  for step in (x-tick-step, y-tick-step, minor-step).filter(v => v != auto) {
+  for step in (x-schritt, y-schritt, feinschritt).filter(v => v != auto) {
     assert(
       type(step) in (int, float) and step > 0 and step != calc.inf,
       message: "Achsen- und Gitterschritte müssen positiv und endlich sein.",
@@ -148,12 +157,12 @@
   }
   if gleiche-einheiten {
     assert(
-      y-range != auto,
+      y-bereich != auto,
       message: "Gleiche Achseneinheiten benötigen ein ausdrückliches y-Fenster.",
     )
     let spans = (
-      x-range.last() - x-range.first(),
-      y-range.last() - y-range.first(),
+      x-bereich.last() - x-bereich.first(),
+      y-bereich.last() - y-bereich.first(),
     )
     let scale = calc.min(
       ..size.zip(spans).map(pair => pair.first() / pair.last()),
@@ -172,20 +181,20 @@
   let variable = if variables.len() == 0 { $x$ } else {
     math.equation(variables.first())
   }
-  if x-label != auto and variables.len() > 0 {
+  if x-beschriftung != auto and variables.len() > 0 {
     analysis.pruefe(
-      x-label,
+      x-beschriftung,
       variable,
       meldung: "Die x-Achsenbeschriftung passt nicht zur Funktionsvariable.",
     )
   }
   for item in body {
     if item.at("_mathora-add", default: false) {
-      let domain = if item.domain == auto { x-range } else { item.domain }
+      let domain = if item.domain == auto { x-bereich } else { item.domain }
       if item.at("teilintervall", default: false) {
         domain = (
-          calc.max(domain.first(), x-range.first()),
-          calc.min(domain.last(), x-range.last()),
+          calc.max(domain.first(), x-bereich.first()),
+          calc.min(domain.last(), x-bereich.last()),
         )
         if domain.first() >= domain.last() { continue }
       }
@@ -209,7 +218,7 @@
           let open-right = hi == part.bis and not part.rechts
           if open-left or open-right {
             assert(
-              y-range != auto,
+              y-bereich != auto,
               message: "Teilgraphen ohne Definitionslücken an offenen oder ausgeschlossenen Rändern benötigen ein ausdrückliches y-Fenster.",
             )
           }
@@ -236,8 +245,8 @@
       if item.pflicht {
         let _ = pruefe(
           item.funktion,
-          x-range: x-range,
-          y-range: y-range,
+          x-bereich: x-bereich,
+          y-bereich: y-bereich,
           punkte: item.punkte,
         )
       }
@@ -245,102 +254,102 @@
     } else { resolved.push(item) }
   }
   let options = (
-    x-min: x-range.at(0),
-    x-max: x-range.at(1),
-    x-tick-step: x-tick-step,
+    x-min: x-bereich.at(0),
+    x-max: x-bereich.at(1),
+    x-tick-step: x-schritt,
     x-grid: grid,
-    axis-style: axis-style,
+    axis-style: _achsen.at(achsen),
     size: size,
-    x-label: (if x-label == auto { variable } else { x-label })
+    x-label: (if x-beschriftung == auto { variable } else { x-beschriftung })
       + (if x-einheit == none { [] } else { [ in #x-einheit] }),
-    y-label: y-label + (if y-einheit == none { [] } else { [ in #y-einheit] }),
+    y-label: y-beschriftung + (if y-einheit == none { [] } else { [ in #y-einheit] }),
   )
-  if y-range != auto {
-    options.y-min = y-range.at(0)
-    options.y-max = y-range.at(1)
+  if y-bereich != auto {
+    options.y-min = y-bereich.at(0)
+    options.y-max = y-bereich.at(1)
   }
-  if y-tick-step != auto { options.y-tick-step = y-tick-step }
+  if y-schritt != auto { options.y-tick-step = y-schritt }
   options.y-grid = grid
   if grid == "both" {
-    options.x-minor-tick-step = if minor-step == auto { x-tick-step } else {
-      minor-step
+    options.x-minor-tick-step = if feinschritt == auto { x-schritt } else {
+      feinschritt
     }
-    if y-tick-step != auto {
-      options.y-minor-tick-step = if minor-step == auto { y-tick-step } else {
-        minor-step
+    if y-schritt != auto {
+      options.y-minor-tick-step = if feinschritt == auto { y-schritt } else {
+        feinschritt
       }
     }
   }
   let rendered = cetz.canvas(length: 1cm, {
     _cplot.plot(..options, resolved)
   })
-  if frame {
+  if rahmen {
     box(stroke: 1pt + black, inset: 1em, rendered)
   } else {
     rendered
   }
 }
 
-/// Adds the graph of a function, given as math expression.
+/// Zeichnet den Graphen einer Funktion.
 ///
 /// ```example
-/// #plot2d.plot(x-range: (-2, 2), {
-///   plot2d.add($f(x) = x^2$, color: blue)
+/// #plot2d.diagramm(x-bereich: (-2, 2), {
+///   plot2d.graph($f(x) = x^2$, farbe: blue)
 /// })
 /// ```
 ///
 /// -> content
-#let add(
-  /// The function, as math expression (`$f(x) = ...$`) or as a Typst
-  /// function (`x => calc.pow(x, 2)`) or an `analysis.funktion` result.
+#let graph(
+  /// Die Funktion als Formel (`$f(x) = ...$`), als Typst-Funktion
+  /// (`x => calc.pow(x, 2)`) oder als Ergebnis von `analysis.funktion`.
   /// -> content | function | dictionary
   f,
-  /// `auto` uses the actual x-window of the surrounding plot.
+  /// Zeichenbereich; `auto` nimmt den x-Bereich des Diagramms.
   /// -> array | auto
-  domain: auto,
-  /// Stroke colour; `auto` uses the palette (blue, red, green, ...).
+  bereich: auto,
+  /// Linienfarbe; `auto` nimmt die Palette (blau, rot, grün, …).
   /// -> color | auto
-  color: auto,
-  /// Whether the graph is dashed - the house style for derived
-  /// functions ($F$, $f'$) in figures.
+  farbe: auto,
+  /// Ob der Graph gestrichelt ist – Hausstil für abgeleitete Funktionen
+  /// ($F$, $f'$) in Grafiken.
   /// -> bool
-  dashed: false,
-  /// Stroke thickness.
+  gestrichelt: false,
+  /// Linienstärke.
   /// -> length
-  thickness: 1pt,
-  /// Legend label; `auto` uses the function name ($f(x)$, $g(x)$, ...).
+  dicke: 1pt,
+  /// Legendeneintrag; `auto` nimmt den Funktionsnamen ($f(x)$, $g(x)$, …).
   /// -> content | auto
-  label: auto,
-  /// Number of samples.
+  beschriftung: auto,
+  /// Anzahl der Stützstellen.
   /// -> int
-  samples: 200,
-  /// Whether to fill the area between graph and x-axis.
+  stuetzstellen: 200,
+  /// Ob die Fläche zwischen Graph und x-Achse gefüllt wird.
   /// -> bool
-  fill: false,
+  fuellen: false,
 ) = {
   if type(f) == dictionary and f.at("_stueckweise", default: false) {
     let items = ()
     for (i, part) in f._teile.enumerate() {
-      let bounds = if domain == auto {
+      let bounds = if bereich == auto {
         (part.bereich.von, part.bereich.bis)
       } else {
         (
-          calc.max(domain.first(), part.bereich.von),
-          calc.min(domain.last(), part.bereich.bis),
+          calc.max(bereich.first(), part.bereich.von),
+          calc.min(bereich.last(), part.bereich.bis),
         )
       }
       if bounds.first() >= bounds.last() { continue }
-      let descriptors = add(
+      let descriptors = graph(
         part.funktion,
-        domain: bounds,
-        color: color,
-        dashed: dashed,
-        thickness: thickness,
-        label: if i == 0 {
-          if label == auto { $#f.name lr((#f.variable))$ } else { label }
+        bereich: bounds,
+        farbe: farbe,
+        gestrichelt: gestrichelt,
+        dicke: dicke,
+        beschriftung: if i == 0 {
+          if beschriftung == auto { $#f.name lr((#f.variable))$ } else { beschriftung }
         } else { none },
-        samples: samples,
-        fill: fill,
+        stuetzstellen: stuetzstellen,
+        fuellen: fuellen,
       )
       items += descriptors.map(d => d + (teilintervall: true))
     }
@@ -348,21 +357,21 @@
   }
   let data = _as-data(f)
   let style = (:)
-  if color != auto or dashed or thickness != 1pt {
+  if farbe != auto or gestrichelt or dicke != 1pt {
     let stroke = (
-      paint: if color == auto { blue } else { color },
-      thickness: thickness,
+      paint: if farbe == auto { blue } else { farbe },
+      thickness: dicke,
     )
-    if dashed { stroke.dash = "dashed" }
+    if gestrichelt { stroke.dash = "dashed" }
     style.stroke = stroke
   }
   (
     (
       _mathora-add: true,
-      domain: domain,
-      samples: samples,
-      fill: fill,
-      label: if label == auto { data.label } else { label },
+      domain: bereich,
+      samples: stuetzstellen,
+      fill: fuellen,
+      label: if beschriftung == auto { data.label } else { beschriftung },
       style: style,
       func: data.func,
       funktion: if type(f) == dictionary and f.at("_mathora", default: false) {
@@ -372,29 +381,31 @@
   )
 }
 
-/// Marks points on the plot, e.g. intersections or extrema, without connecting them.
+/// Markiert Punkte im Diagramm, z. B. Schnitt- oder Extrempunkte, ohne sie zu verbinden.
 ///
 /// -> content
-#let add-point(
-  /// One or more `(x, y)` pairs.
+#let punkte(
+  /// Ein oder mehrere Paare `(x, y)` oder berechnete Punkte (`extrempunkte` …).
   /// -> array
-  ..points,
-  /// Legend label shared by all points.
+  ..punkte,
+  /// Gemeinsamer Legendeneintrag.
   /// -> content | none
-  label: none,
-  /// Colour of the markers; `auto` uses the palette.
+  beschriftung: none,
+  /// Farbe der Markierungen; `auto` nimmt die Palette.
   /// -> color | auto
-  color: auto,
-  /// Marker shape: `"o"`, `"square"`, `"triangle"`, `"*"`, `"x"`, `"+"`.
-  /// -> string
-  mark: "o",
-  /// Marker size.
-  /// -> length
-  mark-size: 0.2,
+  farbe: auto,
+  /// Form: `"o"`, `"square"`, `"triangle"`, `"*"`, `"x"`, `"+"`.
+  /// -> str
+  marke: "o",
+  /// Größe der Markierung.
+  /// -> float
+  groesse: 0.2,
+  /// Wenn angegeben, wird geprüft, dass die Punkte auf ihrem Graphen liegen.
   funktion: none,
+  /// Ob die Punkte im sichtbaren Bereich liegen müssen.
   pflicht: true,
 ) = {
-  let exact-points = points.pos()
+  let exact-points = punkte.pos()
   if exact-points.len() == 0 { return () }
   let points = exact-points.map(p => if type(p) == dictionary {
     p.koordinaten
@@ -402,15 +413,15 @@
   if funktion != none {
     let _ = pruefe(
       funktion,
-      x-range: (-calc.inf, calc.inf),
+      x-bereich: (-calc.inf, calc.inf),
       punkte: exact-points,
     )
   }
-  let style = if color == auto { (:) } else { (stroke: color, fill: color) }
+  let style = if farbe == auto { (:) } else { (stroke: farbe, fill: farbe) }
   let bild = _cplot.add(
-    label: label,
-    mark: mark,
-    mark-size: mark-size,
+    label: beschriftung,
+    mark: marke,
+    mark-size: groesse,
     mark-style: style,
     style: (stroke: none),
     points,
@@ -426,37 +437,37 @@
   )
 }
 
-/// Adds the tangent of a function at $x_0$, with the slope computed
-/// numerically - no derivative needed in the source.
+/// Zeichnet die Tangente an den Graphen bei $x_0$. Für eine mathora-Funktion
+/// exakt, sonst mit numerisch bestimmter Steigung.
 ///
 /// -> content
-#let add-tangent(
-  /// The function, as math expression or Typst function.
-  /// -> content | function
+#let tangente(
+  /// Die Funktion als Formel, Typst-Funktion oder mathora-Funktion.
+  /// -> content | function | dictionary
   f,
-  /// The point of contact.
+  /// Die Berührstelle.
   /// -> float
   x0,
-  /// Restricts the drawn domain; defaults to a wide, clipped window.
+  /// Zeichenbereich; `auto` nimmt den x-Bereich des Diagramms.
   /// -> array
-  domain: auto,
-  /// Stroke colour; `auto` uses the palette.
+  bereich: auto,
+  /// Linienfarbe; `auto` nimmt die Palette.
   /// -> color | auto
-  color: auto,
-  /// Whether the tangent is dashed.
+  farbe: auto,
+  /// Ob die Tangente gestrichelt ist.
   /// -> bool
-  dashed: true,
-  /// Legend label.
+  gestrichelt: true,
+  /// Legendeneintrag.
   /// -> content | none
-  label: none,
+  beschriftung: none,
 ) = {
   if type(f) == dictionary and f.at("_mathora", default: false) {
-    return add(
+    return graph(
       analysis.tangente(f, x0),
-      domain: domain,
-      color: color,
-      dashed: dashed,
-      label: label,
+      bereich: bereich,
+      farbe: farbe,
+      gestrichelt: gestrichelt,
+      beschriftung: beschriftung,
     )
   }
   let data = _as-data(f)
@@ -464,31 +475,34 @@
   let y0 = (data.func)(x0)
   let m = ((data.func)(x0 + h) - (data.func)(x0 - h)) / (2 * h)
   let tangent = x => y0 + m * (x - x0)
-  add(tangent, domain: domain, color: color, dashed: dashed, label: label)
+  graph(tangent, bereich: bereich, farbe: farbe, gestrichelt: gestrichelt, beschriftung: beschriftung)
 }
 
-/// Shades the area between a function and the x-axis - the area of an
-/// integral, a probability, or a difference of areas.
+/// Färbt die Fläche zwischen Graph und x-Achse – die Fläche eines Integrals,
+/// eine Wahrscheinlichkeit oder eine Flächendifferenz. Mit `zwischen: g` die
+/// Fläche zwischen zwei Graphen.
 ///
 /// -> content
-#let hatch-area(
-  /// The function, as math expression or Typst function.
-  /// -> content | function
+#let flaeche(
+  /// Die Funktion als Formel, Typst-Funktion oder mathora-Funktion.
+  /// -> content | function | dictionary
   f,
-  /// Left boundary of the area.
+  /// Linke Grenze.
   /// -> float
-  from,
-  /// Right boundary of the area.
+  von,
+  /// Rechte Grenze.
   /// -> float
-  to,
-  /// Fill paint; defaults to a light grey. A tiling pattern works too.
+  bis,
+  /// Füllung; hellgrau voreingestellt, ein Muster (`tiling`) geht auch.
   /// -> color | tiling
   fill: gray.lighten(75%),
-  /// Number of samples between the boundaries.
+  /// Anzahl der Stützstellen zwischen den Grenzen.
   /// -> int
-  samples: 100,
-  between: none,
+  stuetzstellen: 100,
+  /// Zweite Funktion: Fläche zwischen beiden Graphen.
+  zwischen: none,
 ) = {
+  let (from, to, samples, between) = (von, bis, stuetzstellen, zwischen)
   let data = _as-data(f)
   assert(from < to and type(samples) == int and samples >= 2)
   if type(f) == dictionary and f.at("_mathora", default: false) {
@@ -521,19 +535,19 @@
   )
 }
 
-/// Draw the checked normal, including vertical normals.
-#let add-normal(f, x0, color: red, domain: auto) = {
+/// Zeichnet die geprüfte Normale, auch eine senkrechte.
+#let normale(f, x0, farbe: red, bereich: auto) = {
   let n = analysis.normale(f, x0)
   if n.vertikal {
     _cplot.add-vline(
       x0,
-      style: (stroke: (paint: color, dash: "dashed")),
+      style: (stroke: (paint: farbe, dash: "dashed")),
       label: none,
     )
-  } else { add(n, domain: domain, color: color, dashed: true) }
+  } else { graph(n, bereich: bereich, farbe: farbe, gestrichelt: true) }
 }
-/// Rectangle data come directly from analysis.produktsumme.
-#let add-produktsumme(summe, fill: blue.lighten(80%)) = {
+/// Zeichnet die Rechtecke einer Produktsumme aus `analysis.produktsumme`.
+#let produktsumme(summe, fill: blue.lighten(80%)) = {
   for r in summe.rechtecke {
     _cplot.add(
       fill: true,
@@ -544,48 +558,47 @@
   }
 }
 
-/// Draws horizontal lines, e.g. an asymptote or the target value of an
-/// optimisation problem.
+/// Zeichnet eine waagerechte Linie, z. B. eine Asymptote oder einen Zielwert.
 ///
 /// -> content
-#let add-hline(
-  /// The y-value of the line.
+#let waagerechte(
+  /// Der y-Wert der Linie.
   /// -> float
   y,
-  /// Stroke colour; `auto` uses the palette.
-  /// -> color | auto
-  color: gray,
-  /// Whether the line is dashed.
+  /// Linienfarbe.
+  /// -> color
+  farbe: gray,
+  /// Ob die Linie gestrichelt ist.
   /// -> bool
-  dashed: true,
-  /// Legend label.
+  gestrichelt: true,
+  /// Legendeneintrag.
   /// -> content | none
-  label: none,
+  beschriftung: none,
 ) = {
-  let style = (paint: color, thickness: 1pt)
-  if dashed { style.dash = "dashed" }
-  _cplot.add-hline(y, style: (stroke: style), label: label)
+  let style = (paint: farbe, thickness: 1pt)
+  if gestrichelt { style.dash = "dashed" }
+  _cplot.add-hline(y, style: (stroke: style), label: beschriftung)
 }
 
-/// Draws vertical lines, e.g. the boundary of an area or the position of
-/// an extremum.
+/// Zeichnet eine senkrechte Linie, z. B. eine Flächengrenze oder die Lage
+/// eines Extremums.
 ///
 /// -> content
-#let add-vline(
-  /// The x-value of the line.
+#let senkrechte(
+  /// Der x-Wert der Linie.
   /// -> float
   x,
-  /// Stroke colour.
+  /// Linienfarbe.
   /// -> color
-  color: gray,
-  /// Whether the line is dashed.
+  farbe: gray,
+  /// Ob die Linie gestrichelt ist.
   /// -> bool
-  dashed: true,
-  /// Legend label.
+  gestrichelt: true,
+  /// Legendeneintrag.
   /// -> content | none
-  label: none,
+  beschriftung: none,
 ) = {
-  let style = (paint: color, thickness: 1pt)
-  if dashed { style.dash = "dashed" }
-  _cplot.add-vline(x, style: (stroke: style), label: label)
+  let style = (paint: farbe, thickness: 1pt)
+  if gestrichelt { style.dash = "dashed" }
+  _cplot.add-vline(x, style: (stroke: style), label: beschriftung)
 }

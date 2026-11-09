@@ -10,7 +10,7 @@
 #pruefe(wert(f, 20), 5)
 #pruefe(wert(ableitung(f, ordnung: 2), 20), 0)
 #pruefe(f.koeffizienten.a, $1/3200$)
-#pruefe(steckbrief(grad: 3, punkt(0, 10), steigung(0, 0), wendepunkt(20, y: 5)), f)
+#pruefe(steckbrief(grad: 3, punkt(0, 10), steigung(0, 0), wendepunkt(20, 5)), f)
 #let system = loese(($2x + y = 5$, $x - y = 1$), variablen: ($x$, $y$))
 #pruefe(system.werte.x, 2)
 #pruefe(system.werte.y, 1)
@@ -18,7 +18,7 @@
 
 // Decimals remain exact both in conditions and in math content, including
 // nested fractions, powers and roots. A different variable works too.
-#let d = steckbrief(grad: 3, hochpunkt(0, y: 2.5), tiefpunkt(5, y: 0))
+#let d = steckbrief(grad: 3, hochpunkt(0, 2.5), tiefpunkt(5, 0))
 #pruefe(d, $x^3/25 - 3x^2/10 + 5/2$)
 #pruefe(funktion($0.04 x^3 - 0.3 x^2 + 2.5$), d)
 #pruefe(wert(funktion($0.6/(x + 1)$), 2), $1/5$)
@@ -50,7 +50,7 @@
 #assert.eq(extrempunkte(funktion($x^4 - 8x$)).first().art, "Tiefpunkt")
 
 // Necessary conditions are checked against the requested geometric property.
-#let s = steckbrief(grad: 3, sattelpunkt(1, y: 2), punkt(0, 1))
+#let s = steckbrief(grad: 3, sattelpunkt(1, 2), punkt(0, 1))
 #pruefe(s, $(x - 1)^3 + 2$)
 #let even = steckbrief(grad: 4, symmetrie: "y-achse",
   punkt(0, 1), punkt(1, 3), steigung(1, 6),
@@ -77,5 +77,37 @@
 #pruefe(ableitung(stammfunktion(funktion($e^x$))), $e^x$)
 #assert.eq(zahl(funktion($e^x$), 0), 1.0)
 #pruefe(ableitung(stammfunktion(funktion($sin(x)$))), $sin(x)$)
+
+// Lösungsverben: Punkte als Paar, Dezimalanzeige, Filter, Art eines Punktes.
+#pruefe(
+  steckbrief(grad: 4, symmetrie: "y-achse", punkt((0, 0)), hochpunkt((1, 1))),
+  steckbrief(grad: 4, symmetrie: "y-achse", punkt(0, 0), hochpunkt(1, 1)),
+)
+#let rampe = steckbrief(grad: 3, punkt(0, 0), steigung(0, 0), punkt(2, 0.8),
+  steigung(2, 0.6), dezimal: true)
+#pruefe(rampe, $-0.05 x^3 + 0.3 x^2$)
+#assert.eq(rampe.koeffizienten.a, text("−0,05"))
+#assert.eq(rampe.bedingungen.at(2).last(), text("0,8"))
+#assert.eq(ableitung(rampe).at("_dezimal"), true)
+#let steil = extrempunkte(ableitung(rampe), art: "Hochpunkt").first()
+#assert.eq(steil.koordinaten, (2.0, 0.6))
+#assert.eq(steil.y, text("0,6"))
+#assert.eq(extrempunkte(funktion($x^3 - 3x$), art: "tiefpunkt").len(), 1)
+#assert.eq(extrempunkte(funktion($x^3 - 3x$), bei: -1).art, "Hochpunkt")
+#assert.eq(wendepunkte(funktion($x^3 - 3x$), bei: 0).art, "Wendepunkt")
+#let lena = steckbrief(grad: 3, punkt(0, -4), punkt(2, 0), steigung(2, 0), kruemmung(3),
+  name: $g$, dezimal: true)
+#assert.eq(art(lena, 2), "Hochpunkt")
+#assert.eq(art(funktion($x^3$), 0), "Sattelpunkt")
+#assert.eq(art(funktion($x^3 - 3x$), 0), "Wendepunkt")
+#assert.eq(art(funktion($x^2$), 1), none)
+// Die Verben liefern setzbaren Inhalt (kein Array, kein Dictionary).
+#for v in (
+  zeige(lena), zeige(lena, ableitung: 2), zeige(lena, ableitung: 2, an: 2, vorzeichen: true),
+  zeige(lena, an: 1, stellen: 2), zeige(steil, name: $S$), zeige((1, 0.5), name: $P$),
+  zeige(steil, stellen: 1), bedingungen(lena), bedingungen(lena, block: true),
+  gleichungen(lena), gleichungen(lena, nummern: true), koeffizienten(lena), probe(lena),
+  zeige(schar($x^3 - k x$, parameter: ($k$,)), ableitung: 1, an: 2), runde(3.14159, stellen: 2),
+) { assert.eq(type(v), content) }
 
 Alle mathematischen Prüfungen bestanden.

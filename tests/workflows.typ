@@ -99,28 +99,28 @@
 #a.rechenweg(a.sekante(t, 0, 2))
 #a.rechenweg(a.normale(t, 1))
 #a.rechenweg(a.mittelwertdaten(a.funktion($sin(x)$), 0, $pi$))
-#plot2d.plot(x-range: (-2, 2), y-range: (-1, 1), gleiche-einheiten: true, {
-  plot2d.add(a.funktion($x$))
+#plot2d.diagramm(x-bereich: (-2, 2), y-bereich: (-1, 1), gleiche-einheiten: true, {
+  plot2d.graph(a.funktion($x$))
 })
-#plot2d.plot(
-  x-range: (0, 20),
-  y-range: (0, 400),
-  x-tick-step: 5,
-  y-tick-step: 100,
+#plot2d.diagramm(
+  x-bereich: (0, 20),
+  y-bereich: (0, 400),
+  x-schritt: 5,
+  y-schritt: 100,
   {
-    plot2d.add(t)
-    plot2d.add-point((20, 400), funktion: t)
-    plot2d.add-tangent(t, 5)
+    plot2d.graph(t)
+    plot2d.punkte((20, 400), funktion: t)
+    plot2d.tangente(t, 5)
   },
 )
-#plot2d.plot(x-range: (0, 4), y-range: (-2, 4), { plot2d.add(rate) })
-#plot2d.plot(x-range: (-1, 1), y-range: (-1, 1), {
-  plot2d.add-normal(a.funktion($x^2$), 0)
+#plot2d.diagramm(x-bereich: (0, 4), y-bereich: (-2, 4), { plot2d.graph(rate) })
+#plot2d.diagramm(x-bereich: (-1, 1), y-bereich: (-1, 1), {
+  plot2d.normale(a.funktion($x^2$), 0)
 })
-#plot2d.plot(x-range: (-2, 2), y-range: (-4, 4), {
-  plot2d.add(a.funktion($1/x$))
+#plot2d.diagramm(x-bereich: (-2, 2), y-bereich: (-4, 4), {
+  plot2d.graph(a.funktion($1/x$))
 })
 #let E = g.ebene-durch((0, 0, 0), (3, 0, 0), (0, 3, 0))
 #cetz.canvas({
-  plot3d.plot(x-max: 4, y-max: 4, z-max: 4, { plot3d.add-ebene(E) })
+  plot3d.diagramm(x-max: 4, y-max: 4, z-max: 4, { plot3d.ebene(E) })
 })

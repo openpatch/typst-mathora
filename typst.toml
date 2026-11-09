@@ -5,7 +5,7 @@ compiler = "0.14.0"
 entrypoint = "lib.typ"
 authors = ["Mike Barkmin <mike@barkmin.eu>"]
 license = "MIT"
-description = "A library for helping with creating worksheets for math lessons."
+description = "German-language toolkit for school mathematics: exact calculations, worked solutions, rubrics and drawings from one set of inputs."
 repository = "https://github.com/openpatch/typst-mathora"
 exclude = [
   "tests",

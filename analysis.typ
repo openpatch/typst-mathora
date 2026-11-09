@@ -27,6 +27,8 @@
   let fields = value.fields()
   let kind = repr(value.func())
   if kind == "equation" { return _exakter-inhalt(fields.body) }
+  // Vorzeichen aus `_zeige` sind als math.class markiert; gerechnet wird mit dem Inhalt.
+  if kind == "class" { return _exakter-inhalt(fields.body) }
   if kind == "h" { return [ ] }
   // In school notation e is Euler's number. Symbolica treats a plain Latin
   // e as a parameter, so turn this notation into its built-in exp function.
@@ -185,7 +187,9 @@
 }
 #let _zeige(term) = {
   if cas.canonical(term).starts-with("-") and cas.terms(term).len() == 1 {
-    $-$ + _schulinhalt(cas.to-typst(cas.neg(term)))
+    // Ausdrücklich als Vorzeichen: Ein eigenes `$-$` würde in einer
+    // umgebenden Formel (etwa nach „|“) als Rechenzeichen mit Abstand gesetzt.
+    math.class("unary", $-$.body) + _schulinhalt(cas.to-typst(cas.neg(term)))
   } else { _schulinhalt(cas.to-typst(term)) }
 }
 #let _gruppe(term) = if cas.terms(term).len() > 1 {
@@ -280,11 +284,11 @@
       }),
   )
 }
-#let _lineare-formel(term, variables) = {
+#let _lineare-formel(term, variables, dezimal: false) = {
   let terms = variables.map(v => (cas.coefficient(term, v), cas.to-typst(v)))
   let constant = term
   for v in variables { constant = cas.replace(constant, v, 0) }
-  _summe(terms + ((constant, none),))
+  _summe(terms + ((constant, none),), dezimal: dezimal)
 }
 
 // Keep input denominator exclusions even if the CAS cancels them later.
@@ -657,9 +661,18 @@
 }
 #let _punktdaten(f, x, art) = {
   let y = _wert(f, x)
+  let dezimal = f.at("_dezimal", default: false)
   // `_x`/`_y` keep the exact terms: displayed content does not always survive a
   // round trip back into a term (long decimals, implicit roots).
-  (art: art, x: _zeige(x), y: _zeige(y), koordinaten: (_reell(x), _reell(y)), _x: x, _y: y)
+  // `.x`/`.y` sind zum Anzeigen, `.koordinaten` zum Weiterrechnen.
+  (
+    art: art,
+    x: _koeffizient(x, dezimal),
+    y: _koeffizient(y, dezimal),
+    koordinaten: (_reell(x), _reell(y)),
+    _x: x,
+    _y: y,
+  )
 }
 
 /// Definiert eine Funktion einmal für Formeln, Berechnungen und Graphen.
@@ -911,14 +924,34 @@
 /// Setzt ein Array exakter Werte als Lösungsmenge, auch die leere Menge.
 #let loesungsmenge(werte) = {
   if werte.len() == 0 { return $nothing$ }
-  math.lr($brace.l$ + werte.join($, quad$) + $brace.r$)
+  // Semikolon wie bei Intervallen: Das Komma ist Dezimalzeichen.
+  math.lr($brace.l$ + werte.join($#text(";") space$) + $brace.r$)
 }
 
 /// Lokale Hoch- und Tiefpunkte einer ganzrationalen Funktion.
 /// Prüft auch Fälle wie x^4; stationäre Wendepunkte werden nicht als Extrema ausgegeben.
-#let extrempunkte(f, intervall: none) = {
+// Filtert berechnete Punkte: `art: "Hochpunkt"` lässt nur diese Art übrig,
+// `bei: 2` liefert genau den einen Punkt an dieser Stelle (kein Array).
+#let _auswahl(punkte, art, bei, was) = {
+  if art != none {
+    punkte = punkte.filter(p => lower(p.art) == lower(art))
+  }
+  if bei == none { return punkte }
+  let x = _reell(_ausdruck(bei))
+  let treffer = punkte.filter(p => calc.abs(p.koordinaten.first() - x) < 1e-9)
+  assert(
+    treffer.len() == 1,
+    message: "An der Stelle " + repr(bei) + " liegt kein "
+      + (if art == none { was } else { art }) + ".",
+  )
+  treffer.first()
+}
+
+/// Extrempunkte als Liste. `art: "Hochpunkt"` oder `"Tiefpunkt"` filtert,
+/// `bei: 2` liefert direkt den einen Punkt an der Stelle 2.
+#let extrempunkte(f, intervall: none, art: none, bei: none) = {
   let df = _derivative(f, 1)
-  if _null(df._term) { return () }
+  if _null(df._term) { return _auswahl((), art, bei, "Extrempunkt") }
   let points = ()
   for x in _nullstellen(df, intervall: intervall) {
     if not _zulaessig(f, x) { continue }
@@ -929,24 +962,24 @@
             and _reell(x) < _reell(_ausdruck(intervall.last()))
         )
     ) { continue }
-    let art = _extremtyp(f, x, stationaer: true)
-    if art != none { points.push(_punktdaten(f, x, art)) }
+    let typ = _extremtyp(f, x, stationaer: true)
+    if typ != none { points.push(_punktdaten(f, x, typ)) }
   }
-  points
+  _auswahl(points, art, bei, "Extrempunkt")
 }
 
 /// Wendepunkte und Sattelpunkte einer ganzrationalen Funktion.
 /// Prüft den Krümmungswechsel, auch wenn die dritte Ableitung verschwindet.
-#let wendepunkte(f, intervall: none) = {
+#let wendepunkte(f, intervall: none, art: none, bei: none) = {
   let ddf = _derivative(f, 2)
-  if _null(ddf._term) { return () }
+  if _null(ddf._term) { return _auswahl((), art, bei, "Wendepunkt") }
   let points = ()
   for x in _nullstellen(ddf, intervall: intervall) {
     if not _zulaessig(f, x) { continue }
-    let art = _wendetyp(f, x, kandidat: true)
-    if art != none { points.push(_punktdaten(f, x, art)) }
+    let typ = _wendetyp(f, x, kandidat: true)
+    if typ != none { points.push(_punktdaten(f, x, typ)) }
   }
-  points
+  _auswahl(points, art, bei, "Wendepunkt")
 }
 
 /// Gibt Punktdaten als Tabelle mit Art, x und y aus.
@@ -1242,8 +1275,33 @@
   y: if y == none { none } else { _ausdruck(y) },
   ordnungen: ordnungen,
 )
-/// Steckbriefbedingung: Der Graph geht durch (x | y).
-#let punkt(x, y) = _bedingung("Punkt", x, y, (0,))
+// Ein Punkt kommt als `x, y`, als Paar `(x, y)` oder – bei Extrem-, Wende- und
+// Sattelpunkten – nur als Stelle `x`.
+#let _xy(args, wer, y-pflicht: false) = {
+  assert(
+    args.named().len() == 0,
+    message: wer + ": Punkt als x, y oder (x, y) angeben, ohne Namen wie y:.",
+  )
+  let pos = args.pos()
+  let (x, y) = if pos.len() == 1 and type(pos.first()) == array {
+    assert(pos.first().len() == 2, message: wer + ": Ein Punkt hat genau zwei Koordinaten.")
+    pos.first()
+  } else if pos.len() == 1 { (pos.first(), none) } else {
+    assert(pos.len() == 2, message: wer + ": Punkt als x, y oder (x, y) angeben.")
+    pos
+  }
+  assert(not y-pflicht or y != none, message: wer + ": Bitte x und y angeben.")
+  (x, y)
+}
+#let _punktbedingung(art, args, ohne-y, mit-y) = {
+  let (x, y) = _xy(args, lower(art))
+  _bedingung(art, x, y, if y == none { ohne-y } else { mit-y })
+}
+/// Steckbriefbedingung: Der Graph geht durch (x | y). `punkt(2, 5)` oder `punkt((2, 5))`.
+#let punkt(..p) = {
+  let (x, y) = _xy(p, "punkt", y-pflicht: true)
+  _bedingung("Punkt", x, y, (0,))
+}
 /// Steckbriefbedingung: f(x) = 0.
 #let nullstelle(x) = punkt(x, 0)
 /// Steckbriefbedingung: f'(x) = m.
@@ -1251,36 +1309,30 @@
 /// Steckbriefbedingung: f''(x) = k. k = 0 fordert nur die notwendige Bedingung.
 #let kruemmung(x, k: 0) = _bedingung("Krümmung", x, k, (2,))
 /// Steckbriefbedingung: Hochpunkt, nach dem Lösen einschließlich Klassifikation geprüft.
-#let hochpunkt(x, y: none) = _bedingung("Hochpunkt", x, y, if y == none {
-  (1,)
-} else { (0, 1) })
+/// `hochpunkt(2)` kennt nur die Stelle, `hochpunkt(2, 5)` oder `hochpunkt((2, 5))` auch den Wert.
+#let hochpunkt(..p) = _punktbedingung("Hochpunkt", p, (1,), (0, 1))
 /// Steckbriefbedingung: Tiefpunkt, nach dem Lösen einschließlich Klassifikation geprüft.
-#let tiefpunkt(x, y: none) = _bedingung("Tiefpunkt", x, y, if y == none {
-  (1,)
-} else { (0, 1) })
+#let tiefpunkt(..p) = _punktbedingung("Tiefpunkt", p, (1,), (0, 1))
 /// Steckbriefbedingung: Extrempunkt; Hoch- oder Tiefpunkt wird automatisch geprüft.
-#let extrempunkt(x, y: none) = _bedingung("Extrempunkt", x, y, if y == none {
-  (1,)
-} else { (0, 1) })
+#let extrempunkt(..p) = _punktbedingung("Extrempunkt", p, (1,), (0, 1))
 /// Steckbriefbedingung: Wendepunkt mit optionalem Funktionswert.
-#let wendepunkt(x, y: none) = _bedingung("Wendepunkt", x, y, if y == none {
-  (2,)
-} else { (0, 2) })
+#let wendepunkt(..p) = _punktbedingung("Wendepunkt", p, (2,), (0, 2))
 /// Steckbriefbedingung: Sattelpunkt mit optionalem Funktionswert.
-#let sattelpunkt(x, y: none) = _bedingung("Sattelpunkt", x, y, if y == none {
-  (1, 2)
-} else { (0, 1, 2) })
+#let sattelpunkt(..p) = _punktbedingung("Sattelpunkt", p, (1, 2), (0, 1, 2))
 
 /// Bestimmt eine ganzrationale Funktion aus Schulbuchbedingungen.
 /// `grad` ist der gewünschte Grad; `symmetrie` ist none, "y-achse" oder "ursprung".
 /// Das Ergebnis ist eine Funktion mit `.formel`, `.graph`, `.koeffizienten`,
 /// `.bedingungen`, `.gleichungen` und `.ansatz`. Alle Bedingungen werden geprüft.
+/// `dezimal: true` zeigt abbrechende Zahlen überall als Dezimalzahl (0,8 statt 4/5):
+/// in der Funktion, ihren Ableitungen, den Bedingungen, dem LGS und der Probe.
 #let steckbrief(
   ..bedingungen,
   grad: 3,
   symmetrie: none,
   variable: $x$,
   name: $f$,
+  dezimal: false,
 ) = {
   assert(
     type(grad) == int and 0 <= grad and grad <= 25,
@@ -1329,14 +1381,17 @@
       } else { cas.atom(0) }
       let value = _wert(_derivative(ansatz, order), b.x)
       equations.push(cas.sub(value, target))
-      rows.push((_lineare-formel(value, variables), _formel(target)))
+      rows.push((
+        _lineare-formel(value, variables, dezimal: dezimal),
+        math.equation(_koeffizient(target, dezimal)),
+      ))
       probe-terms.push(value)
       let symbol = if order == 0 { name } else {
         math.attach(name, t: math.primes(order))
       }
       conditions.push((
-        $#symbol lr((#cas.to-typst(b.x)))$,
-        cas.to-typst(target),
+        $#symbol lr((#_koeffizient(b.x, dezimal)))$,
+        _koeffizient(target, dezimal),
       ))
     }
   }
@@ -1359,6 +1414,7 @@
     cas.expand(cas.replace-multiple(term, rules)),
     variable,
     name,
+    dezimal: dezimal,
   )
   for equation in equations {
     assert(
@@ -1396,7 +1452,9 @@
   }
   let coefficients = (:)
   for (key, value) in names.zip(values) {
-    coefficients.insert(key, cas.to-typst(value))
+    coefficients.insert(key, if dezimal { _koeffizient(value, true) } else {
+      cas.to-typst(value)
+    })
   }
   let max-order = bedingungen
     .map(b => calc.max(..b.ordnungen))
@@ -1411,7 +1469,7 @@
       let (i, term) = pair
       (
         conditions.at(i).first(),
-        _formel(cas.replace-multiple(term, rules)),
+        math.equation(_koeffizient(cas.replace-multiple(term, rules), dezimal)),
         [erfüllt],
       )
     })
@@ -1428,7 +1486,7 @@
       + (
         schritte: (
           ergebnisse.eintrag("bedingungen", "Bedingungen", lgs(
-            labels: true,
+            nummern: true,
             ..conditions,
           )),
           ergebnisse.eintrag(
@@ -1437,7 +1495,7 @@
             loesung(ansatz) + derivatives.map(loesung).join(),
           ),
           ergebnisse.eintrag("gleichungssystem", "Gleichungssystem", lgs(
-            labels: true,
+            nummern: true,
             ..rows,
           )),
           ergebnisse.eintrag("koeffizienten", "Koeffizienten", loesungstabelle((
@@ -1447,7 +1505,7 @@
           ergebnisse.eintrag(
             "probe",
             "Probe durch Einsetzen und Punktklassifikation",
-            lgs(labels: true, ..probe),
+            lgs(nummern: true, ..probe),
           ),
         ),
         pruefung: (rechnung: "geprüft", zeichnung: "ungeprüft"),
@@ -1458,7 +1516,7 @@
 /// Zeigt die ursprünglichen Bedingungen und das daraus erzeugte Gleichungssystem.
 #let _steckbrief-rechenweg(f) = [
   *Bedingungen*
-  #lgs(labels: true, ..f.bedingungen)
+  #lgs(nummern: true, ..f.bedingungen)
 
   *Ansatz und Ableitungen*
 
@@ -1468,7 +1526,7 @@
   ]
 
   *Gleichungssystem*
-  #lgs(labels: true, ..f.gleichungen)
+  #lgs(nummern: true, ..f.gleichungen)
 
   *Koeffizienten*
   #loesungstabelle((werte: f.koeffizienten))
@@ -1478,10 +1536,144 @@
   #loesung(f)
 
   *Probe durch Einsetzen*
-  #lgs(labels: true, ..f.probe)
+  #lgs(nummern: true, ..f.probe)
   Geforderte Hoch-, Tief-, Extrem-, Wende- und Sattelpunkte werden zusätzlich
   geprüft.
 ]
+
+// ── Lösungen schreiben ─────────────────────────────────────────────────────
+// Kurze Verben, die ein Ergebnis fertig gesetzt zurückgeben. Sie sind für
+// Musterlösungen gedacht: kein `.map`, kein `.join`, kein `eval` im Dokument.
+
+#let _ableiten = ableitung
+#let runde = ergebnisse.runde
+
+// Eine Eingabezahl so zeigen, wie sie getippt wurde: 0.8 → 0,8, -2 → −2.
+#let _eingabe(v) = {
+  if type(v) == content { return v }
+  if type(v) in (int, float) {
+    return text(str(v).replace(".", ",").replace("-", "−"))
+  }
+  _zeige(_ausdruck(v))
+}
+
+#let _ist-funktion(f) = type(f) == dictionary and f.at("_mathora", default: false)
+#let _ist-punkt(p) = type(p) == dictionary and "_x" in p and "koordinaten" in p
+// Eine Stelle als exakter Term und als Anzeige: Zahl, Inhalt oder berechneter Punkt.
+#let _stelle(an) = if _ist-punkt(an) { (an._x, an.x) } else { (_ausdruck(an), _eingabe(an)) }
+#let _ist-steckbrief(f, wer) = assert(
+  _ist-funktion(f) and "bedingungen" in f,
+  message: wer + ": Bitte ein Ergebnis von steckbrief angeben.",
+)
+
+/// Setzt eine Funktion, einen Funktionswert oder einen Punkt als fertige Formel.
+///
+/// - `zeige(f)` → $f(x) = …$
+/// - `zeige(f, ableitung: 2)` → $f''(x) = …$
+/// - `zeige(f, an: 2)` → $f(2) = …$, auch mit `ableitung:`
+/// - `vorzeichen: true` hängt „< 0“ oder „> 0“ an (hinreichende Bedingung)
+/// - `stellen: 2` rundet den Wert und schreibt „≈“
+/// - `an:` nimmt auch einen berechneten Punkt: `zeige(f, ableitung: 2, an: T)`
+/// - `zeige(T, name: $T$)` → $T(40 | 78)$ für einen berechneten Punkt
+///   (aus `extrempunkte`, `wendepunkte` …) oder ein Zahlenpaar `(40, 78)`
+/// - `zeige(punkte)` setzt eine Liste berechneter Punkte: „(0 | 0) und (−1 | −1)“
+/// - `block: true` setzt die Formel abgesetzt statt im Fließtext
+#let zeige(
+  objekt,
+  ableitung: 0,
+  an: none,
+  name: auto,
+  vorzeichen: false,
+  stellen: none,
+  block: false,
+) = {
+  if _ist-funktion(objekt) {
+    let g = if ableitung == 0 { objekt } else {
+      _ableiten(objekt, ordnung: ableitung)
+    }
+    let n = if name == auto { g.name } else { name }
+    if an == none {
+      assert(stellen == none and not vorzeichen, message: "zeige: stellen und vorzeichen brauchen eine Stelle an:.")
+      return math.equation(block: block, $#n lr((#g.variable)) = #g.formel$)
+    }
+    let (stelle, anzeige) = _stelle(an)
+    let v = _wert(g, stelle)
+    let links = $#n lr((#anzeige))$
+    if stellen != none {
+      return math.equation(
+        block: block,
+        $#links approx #runde(_reell(v), stellen: stellen, naeherung: false)$,
+      )
+    }
+    let rechts = _koeffizient(v, objekt.at("_dezimal", default: false))
+    let vergleich = if vorzeichen {
+      assert(cas.is-constant(v), message: "zeige: Das Vorzeichen hängt noch von einem Parameter ab.")
+      if _null(v) { [] } else if _vorzeichen(v) < 0 { $< 0$ } else { $> 0$ }
+    } else { [] }
+    return math.equation(block: block, $#links = #rechts #vergleich$)
+  }
+  assert(
+    ableitung == 0 and an == none and not vorzeichen,
+    message: "zeige: ableitung, an und vorzeichen gibt es nur für Funktionen.",
+  )
+  if type(objekt) == array and objekt.len() > 0 and objekt.all(_ist-punkt) {
+    return objekt.map(p => zeige(p, stellen: stellen, block: block)).join([ und ])
+  }
+  let n = if name == auto { [] } else { name }
+  let (x, y, xs, ys) = if type(objekt) == dictionary and "koordinaten" in objekt {
+    (objekt.x, objekt.y, ..objekt.koordinaten)
+  } else {
+    assert(
+      type(objekt) == array and objekt.len() == 2,
+      message: "zeige: Eine Funktion, einen berechneten Punkt oder ein Paar (x, y) angeben.",
+    )
+    let (a, b) = objekt
+    let num(v) = if type(v) in (int, float) { v } else { _reell(_ausdruck(v)) }
+    (_eingabe(a), _eingabe(b), num(a), num(b))
+  }
+  if stellen != none {
+    let r(v) = runde(v, stellen: stellen, naeherung: false)
+    return math.equation(block: block, $#n approx (#r(xs) | #r(ys))$)
+  }
+  math.equation(block: block, $#n (#x | #y)$)
+}
+
+/// Art des Punktes an der Stelle: "Hochpunkt", "Tiefpunkt", "Wendepunkt",
+/// "Sattelpunkt" oder `none`. Für Sätze wie „In $T$ liegt ein #art(g, 2).“
+#let art(f, stelle) = {
+  let x = _stelle(stelle).first()
+  let typ = _extremtyp(f, x)
+  if typ != none { return typ }
+  _wendetyp(f, x)
+}
+
+/// Die Bedingungen eines Steckbriefs als Fließtext: „f(0) = 0, f'(1) = 0, …“.
+/// `block: true` setzt sie untereinander zwischen zwei Strichen.
+#let bedingungen(f, block: false) = {
+  _ist-steckbrief(f, "bedingungen")
+  if block { return math.equation(block: true, lgs(..f.bedingungen)) }
+  f.bedingungen.map(((l, r)) => $#l = #r$).join([, ])
+}
+
+/// Das lineare Gleichungssystem eines Steckbriefs, abgesetzt mit Strichen.
+/// Weitere Angaben gehen an `lgs`, z. B. `nummern: true`.
+#let gleichungen(f, ..optionen) = {
+  _ist-steckbrief(f, "gleichungen")
+  math.equation(block: true, lgs(..f.gleichungen, ..optionen))
+}
+
+/// Die gefundenen Koeffizienten eines Steckbriefs: „a = −1, b = 2“.
+#let koeffizienten(f) = {
+  _ist-steckbrief(f, "koeffizienten")
+  f.koeffizienten.pairs().map(((k, v)) => $#math.italic(k) = #v$).join([, ])
+}
+
+/// Die Probe eines Steckbriefs: jede Bedingung mit eingesetzter Funktion,
+/// „g(0) = −4, g(2) = 0, …“.
+#let probe(f) = {
+  _ist-steckbrief(f, "probe")
+  f.probe.map(((l, w, _)) => $#l = #w$).join([, ])
+}
 
 /// A named step is directly usable as the description of an Assessio expectation.
 #let schritt(r, id) = ergebnisse.schritt(r, id)
@@ -1723,7 +1915,7 @@
   let alpha = calc.atan(m)
   ergebnisse.ergebnis(
     "steigungswinkel",
-    ergebnisse.zahl(alpha / if grad { 1deg } else { 1rad }, einheit: if grad {
+    ergebnisse.runde(alpha / if grad { 1deg } else { 1rad }, einheit: if grad {
       "°"
     } else { "rad" }),
     exakt: false,
@@ -2567,7 +2759,7 @@
   let x = (lo + hi) / 2
   ergebnisse.ergebnis(
     "numerische-nullstelle",
-    ergebnisse.zahl(x, stellen: 8),
+    ergebnisse.runde(x, stellen: 8),
     exakt: false,
     probe: true,
     zahl: x,
@@ -2584,7 +2776,7 @@
       _schritt(
         "bisektion",
         "Bisektion mit Fehlergrenze",
-        [#ergebnisse.zahl(x, stellen: 8); Fehler ≤ #((hi - lo) / 2); Residuum #calc.abs(zahl(f, x))],
+        [#ergebnisse.runde(x, stellen: 8); Fehler ≤ #((hi - lo) / 2); Residuum #calc.abs(zahl(f, x))],
       ),
     ),
   )
@@ -2613,7 +2805,7 @@
   let error = (b - a) / 180 * calc.pow(h, 4) * bound
   ergebnisse.ergebnis(
     "numerisches-integral",
-    ergebnisse.zahl(result, stellen: 8),
+    ergebnisse.runde(result, stellen: 8),
     exakt: false,
     probe: true,
     zahl: result,
@@ -2629,7 +2821,7 @@
         "Analytische Schranke der vierten Ableitung",
         [Maximalbetrag #bound; Quadraturfehler ≤ #error. Rundungsfehler sind darin nicht enthalten.],
       ),
-      _schritt("loesung", "Näherung", ergebnisse.zahl(result, stellen: 8)),
+      _schritt("loesung", "Näherung", ergebnisse.runde(result, stellen: 8)),
     ),
   )
 }

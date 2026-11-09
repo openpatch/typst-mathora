@@ -53,9 +53,9 @@
         u.kriterium("extrema", "extrempunkte", punkte: 3, afb: "II"),
         u.kriterium("monotonie", "monotonie", punkte: 3, afb: "II"),
       ),
-      skizze: () => plot2d.plot(x-range: (-2, 2), y-range: y-grenzen, {
-        plot2d.add(f)
-        plot2d.add-point(..examination.extrempunkte, funktion: f, color: red)
+      skizze: () => plot2d.diagramm(x-bereich: (-2, 2), y-bereich: y-grenzen, {
+        plot2d.graph(f)
+        plot2d.punkte(..examination.extrempunkte, funktion: f, farbe: red)
       }),
     )
     #assessio.show-points(task: 1, part: "a")
@@ -70,15 +70,15 @@
       registrieren: registrieren,
       kriterien: (u.kriterium("schnitt", "loesung", punkte: 4, afb: "II"),),
       skizze: () => cetz.canvas(length: 5mm, {
-        plot3d.plot(
+        plot3d.diagramm(
           x-max: calc.max(6, 1 + eingaben.hoehe),
           y-max: 6,
           z-max: eingaben.hoehe + 1,
           size: (8, 5),
           {
-            plot3d.add-ebene(plane)
-            plot3d.add-gerade(line, parameter: (0, eingaben.hoehe))
-            plot3d.add-schnitt(intersection, style: (fill: red))
+            plot3d.ebene(plane)
+            plot3d.gerade(line, parameter: (0, eingaben.hoehe))
+            plot3d.schnittpunkt(intersection, style: (fill: red))
           },
         )
       }),
@@ -89,7 +89,7 @@
 #assessio.task(3, title: [Binomialmodell])[
   #assessio.subtask("a")[
     #u.aufgabe(
-      [In #eingaben.versuche unabhängigen Versuchen beträgt die Trefferwahrscheinlichkeit #e.zahl(eingaben.erfolgsanteil, prozent: true, naeherung: false). Berechnen Sie die Wahrscheinlichkeit für mindestens #eingaben.schwelle Treffer.],
+      [In #eingaben.versuche unabhängigen Versuchen beträgt die Trefferwahrscheinlichkeit #e.runde(eingaben.erfolgsanteil, prozent: true, naeherung: false). Berechnen Sie die Wahrscheinlichkeit für mindestens #eingaben.schwelle Treffer.],
       probability,
       ausgabe: ausgabe,
       registrieren: registrieren,
