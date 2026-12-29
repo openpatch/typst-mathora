@@ -70,3 +70,13 @@
 #a.pruefe(g.koerper("quader", a: 2, b: 3, c: 4).volumen, 24)
 #a.pruefe(g.koerper("kegel", radius: 3, hoehe: 4).oberflaeche, $24pi$)
 #g.rechenweg(g.lage(axis, E))
+
+// Längen teilweise radiziert, Spaltenvektor, Punktprobe mit Rechenweg.
+#a.pruefe(g.laenge((2, -10, 4)), $2 sqrt(30)$)
+#assert.eq(type(g.vektor(g.verbindungsvektor((1, 2, 3), (4, 0, 1)))), content)
+#let pg = g.gerade(stuetzpunkt: (1, 2, 3), richtung: (2, 0, -1))
+#assert(g.punktprobedaten(pg, (5, 2, 1)).liegt)
+#assert(not g.punktprobedaten(pg, (5, 3, 1)).liegt)
+#let pe = g.ebene-durch((1, 0, 0), (0, 2, 0), (0, 0, 3))
+#assert(g.punktprobedaten(pe, (1, 2, -3)).liegt)
+#assert.eq(g.punktprobedaten(pe, (1, 1, 1)).schritte.map(s => s.id), ("einsetzen", "vergleich", "loesung"))

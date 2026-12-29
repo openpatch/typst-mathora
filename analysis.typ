@@ -41,6 +41,16 @@
     return $exp(#argument)$.body
   }
   if fields.at("text", default: none) in ("e", "𝑒") { return $exp(1)$.body }
+  // `str(-1)` liefert einen einzigen Text „−1“ mit Unicode-Minus; Symbolica liest das
+  // Minus nur als eigenes Zeichen.
+  if (
+    "text" in fields
+      and type(fields.text) == str
+      and fields.text.starts-with("−")
+      and fields.text.len() > "−".len()
+  ) {
+    return $-$.body + _exakter-inhalt(text(fields.text.slice("−".len())))
+  }
   if (
     "text" in fields
       and type(fields.text) == str
@@ -48,7 +58,62 @@
   ) {
     return cas.to-typst(_dezimal(fields.text))
   }
-  if kind == "sequence" { return fields.children.map(_exakter-inhalt).join() }
+  if kind == "sequence" {
+    // Schulterme: Eine Zahl oder ein Buchstabe direkt vor einer runden Klammer ist ein
+    // Faktor, kein Funktionsaufruf – 3(y + 2), 2x(x - y), a(a + b). Typst legt das wie
+    // f(x) ab; Symbolica liest es nur mit Leerzeichen als Produkt.
+    let kinder = fields.children
+    // Schulschreibweise „12 : 3“: Der Doppelpunkt teilt von links nach rechts,
+    // 12 : 3 · 2 = (12 : 3) · 2. Symbolica kennt kein „:“, daher als Bruch.
+    let geteilt(k) = type(k) == content and k.fields().at("text", default: none) in (":", "∶")
+    let leer(k) = type(k) == content and repr(k.func()) == "space"
+    if kinder.any(geteilt) {
+      let aus = ()
+      let i = 0
+      while i < kinder.len() {
+        let k = kinder.at(i)
+        if not geteilt(k) {
+          aus.push(k)
+          i += 1
+          continue
+        }
+        while aus.len() > 0 and leer(aus.last()) { let _ = aus.pop() }
+        assert(aus.len() > 0, message: "Vor „:“ fehlt der Dividend.")
+        let links = aus.pop()
+        let j = i + 1
+        while j < kinder.len() and leer(kinder.at(j)) { j += 1 }
+        assert(j < kinder.len(), message: "Nach „:“ fehlt der Divisor.")
+        let rechts = kinder.at(j)
+        if rechts.fields().at("text", default: none) in ("−", "-") and j + 1 < kinder.len() {
+          j += 1
+          rechts = rechts + kinder.at(j)
+        }
+        aus.push(math.frac(links, rechts))
+        i = j + 1
+      }
+      kinder = aus
+    }
+    let neu = ()
+    for (i, kind) in kinder.enumerate() {
+      neu.push(_exakter-inhalt(kind))
+      let naechstes = kinder.at(i + 1, default: none)
+      if (
+        naechstes != none
+          and repr(naechstes.func()) == "lr"
+          and repr(naechstes.body.func()) == "sequence"
+          and naechstes.body.children.first().fields().at("text", default: none) == "("
+          and type(kind.fields().at("text", default: none)) == str
+          and kind.text.match(regex("^([0-9]+(\\.[0-9]+)?|\\p{L})$")) != none
+          and kind.text not in ("e", "𝑒")
+      ) { neu.push([ ]) }
+    }
+    return neu.join()
+  }
+  // Symbolica verwirft tiefgestellte Indizes: x_1 + 2x_2 würde zu 3x.
+  assert(
+    not (kind == "attach" and "b" in fields),
+    message: "Indizes wie x_1 werden beim Rechnen nicht unterschieden; bitte verschiedene Buchstaben (x, y, z) verwenden.",
+  )
   let positional = (
     equation: ("body",),
     attach: ("base",),
@@ -141,6 +206,69 @@
   )
   if value < 0 { -1 } else { 1 }
 }
+// n = k² · m mit quadratfreiem m.
+#let _quadratfrei(n) = {
+  let k = 1
+  let m = n
+  let p = 2
+  while p * p <= m {
+    while calc.rem(m, p * p) == 0 {
+      m = calc.quo(m, p * p)
+      k *= p
+    }
+    p += 1
+  }
+  (k, m)
+}
+#let _hat-wurzel(term) = cas.canonical(term).match(regex("\\^\\(-?[0-9]+/2\\)")) != none
+// Teilweise radizieren über das Quadrat: Ist t² ein Monom c · x^a · y^b, wird
+// t = ± k/q · x^(a div 2) … · √(m · x^(a mod 2) …). Variablen gelten wie in der
+// Schule als nicht negativ; das Vorzeichen kommt aus t an der Stelle 1.
+#let _wurzel-monom(term) = {
+  let s = _normal(cas.mul(term, term))
+  if _null(s) or cas.terms(s).len() != 1 { return none }
+  let vars = cas.indeterminates(s, enter-functions: false)
+  if vars.any(v => cas.canonical(v).match(regex("^[A-Za-z][A-Za-z0-9_]*$")) == none) {
+    return none
+  }
+  let exps = ()
+  for v in vars {
+    let e = cas.canonical(_normal(cas.div(cas.mul(cas.derivative(s, v), v), s)))
+    if e.match(regex("^[0-9]+$")) == none { return none }
+    exps.push(int(e))
+  }
+  let c = s
+  for (v, e) in vars.zip(exps) { c = _normal(cas.div(c, cas.pow(v, e))) }
+  let literal = cas.canonical(c)
+  if literal.match(regex("^[0-9]+(/[0-9]+)?$")) == none { return none }
+  let teile = literal.split("/")
+  let p = int(teile.first())
+  let q = if teile.len() == 2 { int(teile.last()) } else { 1 }
+  let (k, m) = _quadratfrei(p * q)
+  let probe = term
+  for v in vars { probe = cas.replace(probe, v, 1) }
+  let wert = cas.evaluate(probe)
+  if wert.im != 0 or wert.re == 0 { return none }
+  let aussen = cas.div(if wert.re < 0 { -k } else { k }, q)
+  let innen = cas.atom(m)
+  for (v, e) in vars.zip(exps) {
+    aussen = cas.mul(aussen, cas.pow(v, calc.quo(e, 2)))
+    if calc.rem(e, 2) == 1 { innen = cas.mul(innen, v) }
+  }
+  if cas.canonical(innen) == "1" { aussen } else {
+    cas.mul(aussen, cas.pow(innen, cas.div(1, 2)))
+  }
+}
+// Wurzelterme vereinfachen: √108/√3 = 6, √8 + √2 = 3√2, √(3x)·√(12x³) = 6x².
+#let _wurzeln(term) = {
+  if not _hat-wurzel(term) { return term }
+  let ganz = _wurzel-monom(term)
+  if ganz != none { return ganz }
+  cas.terms(term).map(x => {
+    let r = _wurzel-monom(x)
+    if r == none { x } else { r }
+  }).fold(cas.atom(0), cas.add)
+}
 #let _schulinhalt(value) = {
   if type(value) != content { return value }
   let fields = value.fields()
@@ -149,13 +277,37 @@
   if kind == "attach" and "t" in fields and repr(fields.t.func()) == "frac" {
     let power = fields.t.fields()
     let denominator = power.denom.fields().at("text", default: none)
+    let zaehler = power.num.fields().at("text", default: none)
+    // x^(3/2) = x √x, x^(5/2) = x² √x
     if (
-      power.num.fields().at("text", default: none) == "1"
+      denominator == "2"
+        and type(zaehler) == str
+        and zaehler.match(regex("^[0-9]+$")) != none
+        and int(zaehler) > 1
+        and calc.odd(int(zaehler))
+    ) {
+      let q = calc.quo(int(zaehler), 2)
+      let b = _schulinhalt(fields.base)
+      return (if q == 1 { b } else { math.attach(b, t: str(q)) }) + math.sqrt(b)
+    }
+    if (
+      zaehler == "1"
         and denominator in ("2", "3")
     ) {
+      let basis = fields.base
+      // (3x)^(1/2) → √(3x) ohne die Klammern des Potenzschreibens
+      if repr(basis.func()) == "lr" {
+        let innen = basis.body
+        if repr(innen.func()) == "sequence" and innen.children.len() >= 2 {
+          let ks = innen.children
+          if ks.first().fields().at("text", default: none) == "(" and ks.last().fields().at("text", default: none) == ")" {
+            basis = ks.slice(1, ks.len() - 1).join()
+          }
+        }
+      }
       return if denominator == "2" {
-        math.sqrt(_schulinhalt(fields.base))
-      } else { math.root(3, _schulinhalt(fields.base)) }
+        math.sqrt(_schulinhalt(basis))
+      } else { math.root(3, _schulinhalt(basis)) }
     }
   }
   if kind == "op" {
@@ -254,12 +406,90 @@
   math.equation(if first { $0$ } else { result })
 }
 
+// Ein Polynom in mehreren Variablen in Schulform: ausmultipliziert, nach absteigendem
+// Gesamtgrad, bei gleichem Grad alphabetisch, Konstante zuletzt (4a² − 12ab + 9b²).
+// Liefert none, wenn der Term kein Polynom ist.
+#let _schulform(term, dezimal: false) = {
+  let t = _normal(term)
+  let vars = cas
+    .indeterminates(t, enter-functions: false)
+    .filter(v => cas.canonical(v).match(regex("^[A-Za-z][A-Za-z0-9_]*$")) != none)
+    .sorted(key: cas.canonical)
+  if vars.len() == 0 {
+    return if cas.is-constant(t) { math.equation(_koeffizient(t, dezimal)) } else { none }
+  }
+  let eintraege = ()
+  for (key, c) in cas.coefficient-list(cas.expand(t), vars) {
+    if not cas.is-constant(c) { return none }
+    let exps = ()
+    for v in vars {
+      let e = cas.canonical(_normal(cas.div(cas.mul(cas.derivative(key, v), v), key)))
+      if e.match(regex("^[0-9]+$")) == none { return none }
+      exps.push(int(e))
+    }
+    let rest = key
+    for (v, e) in vars.zip(exps) { rest = _normal(cas.div(rest, cas.pow(v, e))) }
+    if not _null(cas.sub(rest, 1)) { return none }
+    eintraege.push((exps: exps, c: c))
+  }
+  let sortiert = eintraege.sorted(key: e => (-e.exps.sum(), e.exps.map(x => -x)))
+  _summe(dezimal: dezimal, sortiert.map(e => {
+    let teile = vars
+      .zip(e.exps)
+      .filter(p => p.last() > 0)
+      .map(((v, x)) => if x == 1 { cas.to-typst(v) } else {
+        math.attach(cas.to-typst(v), t: str(x))
+      })
+    (e.c, if teile.len() == 0 { none } else { teile.join() })
+  }))
+}
+
+#let _epotenzen(value, variable) = {
+  if type(value) == array {
+    return value.map(v => _epotenzen(v, variable)).flatten()
+  }
+  if type(value) != content { return () }
+  let fields = value.fields()
+  let result = ()
+  if repr(value.func()) == "attach" and "t" in fields {
+    let base = _ausdruck(fields.base)
+    if (
+      cas.canonical(base) == "𝑒" and cas.contains(_ausdruck(fields.t), variable)
+    ) { result.push(_ausdruck(value)) }
+  }
+  for field in fields.values() { result += _epotenzen(field, variable) }
+  result.dedup(key: cas.canonical)
+}
+// Ein Produkt aus Polynom und e-Funktion zusammengefasst: −x · e^(1−x) statt
+// e^(1−x) − e^(1−x)(1 + x). Symbolica sortiert solche Ableitungen nicht so; der
+// Faktor wird durch Ersetzen der e-Potenz gewonnen und mit einer Probe bestätigt.
+#let _e-form(term, variable, dezimal: false) = {
+  for call in _epotenzen(cas.to-typst(term), variable) {
+    let q = _normal(cas.replace(term, call, 1))
+    if _epotenzen(cas.to-typst(q), variable).len() > 0 { continue }
+    if cas.contains(q, call) or not _null(cas.sub(term, cas.mul(q, call))) { continue }
+    let e = _schulinhalt(cas.to-typst(call))
+    if _null(cas.sub(q, 1)) { return math.equation(e) }
+    if _null(cas.add(q, 1)) { return math.equation(math.class("unary", $-$.body) + e) }
+    let poly = _schulform(q, dezimal: dezimal)
+    let faktor = if poly == none { _gruppe(q) } else if cas.terms(_normal(q)).len() > 1 {
+      math.lr($($ + poly.body + $)$)
+    } else { poly.body }
+    return math.equation(faktor + $dot$ + e)
+  }
+  none
+}
+
 #let _formel(term, variable: none, dezimal: false) = {
-  if variable == none { return math.equation(_zeige(term)) }
+  let sonst() = {
+    let e = if variable == none { none } else { _e-form(term, variable, dezimal: dezimal) }
+    if e == none { math.equation(_zeige(term)) } else { e }
+  }
+  if variable == none { return sonst() }
   let terms = ()
   for (key, coefficient) in cas.coefficient-list(cas.expand(term), variable) {
     if cas.contains(coefficient, variable) {
-      return math.equation(_zeige(term))
+      return sonst()
     }
     let power = _normal(cas.div(
       cas.mul(cas.derivative(key, variable), variable),
@@ -267,7 +497,7 @@
     ))
     let literal = cas.canonical(power)
     if literal.match(regex("^[0-9]+$")) == none {
-      return math.equation(_zeige(term))
+      return sonst()
     }
     terms.push((int(literal), coefficient))
   }
@@ -465,22 +695,6 @@
   )
   result.branches.map(branch => branch.values)
 }
-#let _epotenzen(value, variable) = {
-  if type(value) == array {
-    return value.map(v => _epotenzen(v, variable)).flatten()
-  }
-  if type(value) != content { return () }
-  let fields = value.fields()
-  let result = ()
-  if repr(value.func()) == "attach" and "t" in fields {
-    let base = _ausdruck(fields.base)
-    if (
-      cas.canonical(base) == "𝑒" and cas.contains(_ausdruck(fields.t), variable)
-    ) { result.push(_ausdruck(value)) }
-  }
-  for field in fields.values() { result += _epotenzen(field, variable) }
-  result.dedup(key: cas.canonical)
-}
 #let _exp-argument(call) = {
   let rendered = cas.to-typst(call)
   if repr(rendered.func()) == "attach" { return _ausdruck(rendered.fields().t) }
@@ -516,8 +730,12 @@
       message: "Ein affines Funktionsargument mit Steigung ≠ 0 ist erforderlich.",
     )
     if head == "exp" {
-      let polynomial = _normal(cas.div(term, call))
-      if not cas.contains(polynomial, call) {
+      // Ersetzen statt Dividieren: Symbolica vereinfacht 𝑒^(1−x−(1−x)) nicht zu 1.
+      let polynomial = _normal(cas.replace(term, call, 1))
+      if (
+        _epotenzen(cas.to-typst(polynomial), f._variable).len() == 0
+          and _null(cas.sub(term, cas.mul(polynomial, call)))
+      ) {
         return _nullstellen(
           _funktion(polynomial, f._variable, f.name),
           intervall: intervall,
@@ -829,13 +1047,15 @@
     if powers.len() == 1 {
       let v = powers.first()
       let u = _normal(cas.div(input._term, v))
-      if not cas.contains(u, v) {
-        let du = cas.derivative(u, input._variable)
-        let dv = cas.derivative(v, input._variable)
-        assert(_null(cas.sub(output._term, cas.add(cas.mul(du, v), cas.mul(
-          u,
-          dv,
-        )))))
+      let du = cas.derivative(u, input._variable)
+      let dv = cas.derivative(v, input._variable)
+      // Den Produktregel-Schritt nur zeigen, wenn er sich symbolisch bestätigen lässt;
+      // e^(1 - x) = e · e^(-x) erkennt der CAS nicht immer. Die Ableitung selbst
+      // ist davon unabhängig.
+      if (
+        not cas.contains(u, v)
+          and _null(cas.sub(output._term, cas.add(cas.mul(du, v), cas.mul(u, dv))))
+      ) {
         steps.push(_schritt(
           "produktregel-" + str(order + 1),
           "Produktregel u′v + uv′",
@@ -1572,7 +1792,8 @@
 /// - `zeige(f, ableitung: 2)` → $f''(x) = …$
 /// - `zeige(f, an: 2)` → $f(2) = …$, auch mit `ableitung:`
 /// - `vorzeichen: true` hängt „< 0“ oder „> 0“ an (hinreichende Bedingung)
-/// - `stellen: 2` rundet den Wert und schreibt „≈“
+/// - `stellen: 2` ergänzt den gerundeten Wert: $f(5) = 6 e^(-4) approx 0.11$;
+///   `exakt: false` zeigt nur den gerundeten Wert
 /// - `an:` nimmt auch einen berechneten Punkt: `zeige(f, ableitung: 2, an: T)`
 /// - `zeige(T, name: $T$)` → $T(40 | 78)$ für einen berechneten Punkt
 ///   (aus `extrempunkte`, `wendepunkte` …) oder ein Zahlenpaar `(40, 78)`
@@ -1585,6 +1806,7 @@
   name: auto,
   vorzeichen: false,
   stellen: none,
+  exakt: true,
   block: false,
 ) = {
   if _ist-funktion(objekt) {
@@ -1599,13 +1821,16 @@
     let (stelle, anzeige) = _stelle(an)
     let v = _wert(g, stelle)
     let links = $#n lr((#anzeige))$
-    if stellen != none {
-      return math.equation(
-        block: block,
-        $#links approx #runde(_reell(v), stellen: stellen, naeherung: false)$,
-      )
-    }
     let rechts = _koeffizient(v, objekt.at("_dezimal", default: false))
+    if stellen != none {
+      let zahl = _reell(v)
+      let gerundet = runde(zahl, stellen: stellen, naeherung: false)
+      if calc.abs(zahl - calc.round(zahl, digits: stellen)) < 1e-12 {
+        return math.equation(block: block, $#links = #gerundet$)
+      }
+      if not exakt { return math.equation(block: block, $#links approx #gerundet$) }
+      return math.equation(block: block, $#links = #rechts approx #gerundet$)
+    }
     let vergleich = if vorzeichen {
       assert(cas.is-constant(v), message: "zeige: Das Vorzeichen hängt noch von einem Parameter ab.")
       if _null(v) { [] } else if _vorzeichen(v) < 0 { $< 0$ } else { $> 0$ }

@@ -11,14 +11,21 @@ gemeinsamen Vorgaben und liefern kurze Lösungen, auswählbare Bewertungsschritt
 und Musterwege. Zeichnungen verwenden dieselben Daten und prüfen wichtige Punkte.
 
 Die vollständige [Lehrerreferenz](API.md) beschreibt die Helfer und ihre
-Voraussetzungen. [Kapitelbeispiele](examples/kapitel.typ) decken alle sechs
-Themenbereiche ab; die [gemischte Klausur](examples/klausur.typ)
+Voraussetzungen. [Kapitelbeispiele](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/kapitel.typ) decken alle sechs
+Themenbereiche ab; die [gemischte Klausur](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur.typ)
 verbindet Funktionsanalyse, Gerade–Ebene und Binomialmodell mit Assessio.
+
+Mathora rechnet exakt mit dem Computeralgebrasystem
+[Symbolica](https://typst.app/universe/package/symbolica) (WebAssembly-Plugin).
+Symbolica ist „source-available“; die Symbolica-Typst-Erlaubnis gestattet die
+Nutzung innerhalb von Typst ausdrücklich für jeden Zweck, auch kommerziell und
+ohne Lizenzschlüssel. Das Laden des Plugins kostet beim ersten Übersetzen eines
+Dokuments einige Sekunden.
 
 ## Eine Steckbriefaufgabe in Schulbuchsprache
 
 ```typst
-#import "@local/mathora:0.1.0": analysis
+#import "@preview/mathora:0.1.0": analysis
 #import analysis: steckbrief, punkt, steigung, kruemmung, loesung, rechenweg
 
 #let f = steckbrief(grad: 3,
@@ -173,6 +180,8 @@ abbrechende Zahlen überall als Dezimalzahl. `extrempunkte(f, art: "Hochpunkt")`
 filtert, `extrempunkte(f, bei: 2)` liefert den einen Punkt an der Stelle 2.
 
 ```typst
+#import "@preview/mathora:0.1.0": analysis as ma
+
 #let g = ma.steckbrief(grad: 3, ma.punkt(0, -4), ma.punkt(2, 0),
   ma.steigung(2, 0), ma.kruemmung(3), name: $g$, dezimal: true)
 
@@ -184,7 +193,7 @@ Einsetzen: #ma.probe(g) – alle erfüllt. \
 ## Dieselbe Funktion zeichnen
 
 ```typst
-#import "@local/mathora:0.1.0": plot2d
+#import "@preview/mathora:0.1.0": plot2d
 
 #plot2d.diagramm(x-bereich: (-2, 2), y-bereich: (-1, 5), {
   plot2d.graph(f)
@@ -214,8 +223,8 @@ Eine Rechnung kann für alle drei Zwecke wiederverwendet werden:
 Punkte und AFB-Zuordnung legt die Lehrkraft fest. Der Steckbrief-Rechenweg
 enthält bisher keine einzelnen Gauß-Zeilenumformungen.
 
-[examples/assessio.typ](examples/assessio.typ) zeigt das mit dem lokal
-installierten Paket `@local/assessio:0.1.0` aus `../typst-assessio`.
+[examples/assessio.typ](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio.typ) zeigt das zusammen mit dem
+Paket [assessio](https://typst.app/universe/package/assessio).
 Vorgaben werden einmal definiert; Aufgabentext, Ergebnis, Kriterien und
 Lösungsgraph verwenden diese Daten. Die Standardausgabe zeigt das Aufgabenblatt.
 
@@ -231,10 +240,10 @@ Kriterien verwenden stabile Schrittnamen; doppelte Kriterien-IDs werden gemeldet
 Rechnung und Zeichnung besitzen getrennte Prüfstände. Bei Assessios `show-points`
 immer Aufgabe und Teilaufgabe angeben, etwa `task: 1, part: "a"`.
 
-Vorschau: [Aufgabenblatt](examples/assessio-aufgaben.pdf),
-[Selbstkontrolle](examples/assessio-selbstkontrolle.pdf),
-[Erwartungshorizont](examples/assessio-erwartungshorizont.pdf) und
-[Musterlösung](examples/assessio-musterloesung.pdf).
+Vorschau: [Aufgabenblatt](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-aufgaben.pdf),
+[Selbstkontrolle](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-selbstkontrolle.pdf),
+[Erwartungshorizont](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-erwartungshorizont.pdf) und
+[Musterlösung](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-musterloesung.pdf).
 
 ## Grenzen
 
@@ -248,7 +257,7 @@ nennt die unterstützten Familien, Quartilkonventionen, Binomialgrenzen und
 Näherungsmethoden. `pruefe` bestätigt exakt vereinfachbare Identitäten.
 
 Mathora verwendet [Symbolica 0.1.0](https://typst.app/universe/package/symbolica)
-und benötigt mindestens Typst 0.14.0. Die Pakete werden beim ersten Import geladen.
+und benötigt mindestens Typst 0.15.0 (wegen CeTZ-Plot 0.1.4). Die Pakete werden beim ersten Import geladen.
 Die erste symbolische Integration benötigt zusätzliche Initialisierungszeit.
 
 Das ausführbare Beispiel steht in `examples/analysis.typ`:
@@ -262,7 +271,7 @@ python3 tests/check.py --manual
 ## Weitere Rechenmodule
 
 ```typst
-#import "@local/mathora:0.1.0": algebra, geometrie as g, stochastik as s
+#import "@preview/mathora:0.1.0": algebra, geometrie as g, stochastik as s
 
 #algebra.rechenweg(algebra.gauss(($2x+y=5$, $x-y=1$)))
 #let E = g.koordinatenebene(normal: (0,0,1), wert: 0)
@@ -284,9 +293,9 @@ Prozent und Einheiten; `bereiche` beschreibt Intervalle und Ausschlüsse.
 und prüfen Pflichtpunkte. `gleiche-einheiten:true` verwendet bei ausdrücklich
 gewähltem `y-bereich:` denselben Längenmaßstab auf beiden 2D-Achsen.
 
-Fertige Vorschauen: [Klausurblatt](examples/klausur-aufgaben.pdf),
-[Klausur-Musterlösung](examples/klausur-musterloesung.pdf) und
-[Kapitel-Musterlösungen](examples/kapitel-musterloesung.pdf).
+Fertige Vorschauen: [Klausurblatt](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur-aufgaben.pdf),
+[Klausur-Musterlösung](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur-musterloesung.pdf) und
+[Kapitel-Musterlösungen](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/kapitel-musterloesung.pdf).
 
 ```sh
 typst compile --root . --input ausgabe=aufgaben examples/klausur.typ klausur.pdf

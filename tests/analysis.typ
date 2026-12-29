@@ -110,4 +110,10 @@
   zeige(schar($x^3 - k x$, parameter: ($k$,)), ableitung: 1, an: 2), runde(3.14159, stellen: 2),
 ) { assert.eq(type(v), content) }
 
+// Produkt aus Polynom und e-Funktion: Nullstellen über den Polynomfaktor.
+#let pe = funktion($(x - 1) e^(1 - x)$)
+#assert.eq(nullstellen(pe).len(), 1)
+#pruefe(nullstellen(pe).first(), 1)
+#assert.eq(type(ableitung(pe).formel), content)
+
 Alle mathematischen Prüfungen bestanden.

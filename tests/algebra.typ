@@ -20,3 +20,21 @@
 #algebra.rechenweg(unique)
 #algebra.rechenweg(free)
 #algebra.rechenweg(q)
+
+// Wurzeln teilweise radizieren; Variablen unter der Wurzel gelten als nicht negativ.
+#a.pruefe(algebra.vereinfachen($sqrt(108) / sqrt(3)$).term, 6)
+#a.pruefe(algebra.vereinfachen($sqrt(8) + sqrt(2)$).term, $3 sqrt(2)$)
+#a.pruefe(algebra.vereinfachen($sqrt(3x) dot sqrt(12 x^3)$).term, $6 x^2$)
+// Doppelpunkt als Division von links nach rechts, Unicode-Minus aus str().
+#a.pruefe(algebra.vereinfachen($12 : 3 dot 2$).term, 8)
+#a.pruefe(algebra.vereinfachen($(2 + 4) : (-3)$).term, -2)
+#a.pruefe(algebra.vereinfachen($#str(-1.5) dot 2 + #str(-1)$).term, -4)
+// Eine Gleichung, eine Variable: keine LGS-Darstellung, Werte bleiben erreichbar.
+#let einfach = algebra.loese(($2x + 3 = 11$,))
+#a.pruefe(einfach.werte.x, 4)
+#assert(einfach.schritte.all(s => s.id != "gleichungssystem"))
+#assert.eq(algebra.loese(($2x = 2x + 1$,)).status, "keine")
+// Faktorisieren: Faktoren werden einzeln eingelesen und bestätigt.
+#let fak = algebra.faktorisieren($2x^3 - 8x$)
+#a.pruefe(fak.term, $2x(x - 2)(x + 2)$)
+#assert.eq(type(fak.wert), content)

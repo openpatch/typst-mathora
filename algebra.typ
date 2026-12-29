@@ -8,7 +8,8 @@
 #let _expr = a._ausdruck
 #let _norm = a._normal
 #let _zero = a._null
-#let _show(t) = math.equation(cas.to-typst(t))
+// Anzeige über die Schuldarstellung (Wurzeln als √, ln statt log, Vorzeichen).
+#let _show(t) = math.equation(a._zeige(t))
 #let _matrix(rows) = math.mat(..rows.map(row => row.map(cas.to-typst)))
 
 /// Exact RREF with logged elementary row operations, free parameters and probes.
@@ -179,16 +180,32 @@
     t,
     v,
   ))))
-  if linear { return gauss(gleichungen, variablen: variablen) }
+  let einzeln = vars.len() == 1
+  let name = if einzeln { _show(vars.first()) } else { none }
+  if linear {
+    let r = gauss(gleichungen, variablen: variablen)
+    if not einzeln or rows.len() != 1 { return r }
+    // Eine Gleichung, eine Variable: x = 4 statt eines Gleichungssystems mit Strichen.
+    let ergebnis = if r.status == "eine" {
+      $#name = #_show(r._werte.first())$
+    } else if r.status == "unendlich" { $L = RR$ } else { $L = {}$ }
+    r.wert = ergebnis
+    r.schritte = (
+      e.eintrag("gleichung", "Gleichung", $#_show(rows.first().links) = #_show(rows.first().rechts)$),
+      e.eintrag("loesung", "Lösung", ergebnis),
+    )
+    return r
+  }
   let solved = cas.solve(terms, vars, domain: "real")
   assert(
     solved.coverage == "complete" and solved.branches.all(b => b.point),
     message: "Diese nichtlineare Lösungsmenge ist nicht vollständig gesichert.",
   )
   let values = solved.branches.map(b => b.values)
-  let displayed = values.map(row => math.lr(
-    $($ + row.map(cas.to-typst).join($,$) + $)$,
-  ))
+  // Bei einer Variablen L = {−3; 3}, sonst Zahlenpaare (x, y).
+  let displayed = values.map(row => if einzeln { _show(row.first()) } else {
+    math.lr($($ + row.map(_show).join($,$) + $)$)
+  })
   let result = $L = #a.loesungsmenge(displayed)$
   e.ergebnis(
     "gleichungen",
@@ -199,44 +216,116 @@
     } else { "mehrere" },
     loesungen: values.map(row => row.map(cas.to-typst)),
     schritte: (
-      e.eintrag("gleichungssystem", "Gleichungen", lgs(..rows.map(r => (
-        _show(r.links),
-        _show(r.rechts),
-      )))),
+      if rows.len() == 1 {
+        e.eintrag("gleichung", "Gleichung", $#_show(rows.first().links) = #_show(rows.first().rechts)$)
+      } else {
+        e.eintrag("gleichungssystem", "Gleichungen", lgs(..rows.map(r => (
+          _show(r.links),
+          _show(r.rechts),
+        ))))
+      },
       e.eintrag("loesung", "Vollständige reelle Lösungsmenge", result),
     ),
   )
 }
-#let _umformung(term, transformed, titel) = {
-  assert(
-    _zero(cas.sub(term, transformed)),
-    message: "Die Termumformung ist nicht äquivalent.",
-  )
+// Abbrechende Zahlen auf Wunsch als Dezimalzahl (−4,3 statt −43/10).
+// Polynome in Schulform (absteigender Grad, Konstante zuletzt), sonst wie Symbolica.
+#let _anzeige(t, dezimal) = {
+  let schulform = a._schulform(t, dezimal: dezimal)
+  if schulform == none { _show(t) } else { schulform }
+}
+// Ein faktorisierter Term mit jedem Faktor in Schulform: 3x(2x − 3), (x − 2)(x + 2).
+// Die Faktoren werden aus Symbolicas Darstellung wieder eingelesen und müssen
+// zusammen den Term ergeben; sonst none.
+#let _faktorform(term) = {
+  let gerendert = cas.to-typst(term)
+  let kinder = if repr(gerendert.func()) == "sequence" { gerendert.children } else { (gerendert,) }
+  let gruppen = ((),)
+  for k in kinder {
+    if repr(k.func()) == "equation" { gruppen.push(()) } else { gruppen.last().push(k) }
+  }
+  let negativ = false
+  let teile = ()
+  let potenz = false
+  let produkt = cas.atom(1)
+  for g in gruppen {
+    if g.len() > 0 and g.first().fields().at("text", default: none) in ("−", "-") {
+      negativ = not negativ
+      g = g.slice(1)
+    }
+    if g.len() == 0 { continue }
+    let inhalt = g.join()
+    let faktor = _expr(inhalt)
+    produkt = cas.mul(produkt, faktor)
+    let k = if g.len() == 1 { g.first() } else { none }
+    let klammer(x) = {
+      let form = a._schulform(x)
+      math.lr($($ + (if form == none { a._zeige(x) } else { form.body }) + $)$)
+    }
+    teile.push(if k != none and repr(k.func()) == "lr" {
+      klammer(faktor)
+    } else if k != none and repr(k.func()) == "attach" and repr(k.base.func()) == "lr" and "t" in k.fields() {
+      potenz = true
+      math.attach(klammer(_expr(k.base)), t: k.t)
+    } else { a._zeige(faktor) })
+  }
+  if teile.len() < 2 and not potenz { return none }
+  if negativ { produkt = cas.neg(produkt) }
+  if not _zero(cas.sub(term, produkt)) { return none }
+  math.equation((if negativ { (math.class("unary", $-$.body),) } else { () }) .join() + teile.join())
+}
+#let _umformung(term, transformed, titel, dezimal: false, anzeige: auto, pruefen: true) = {
+  if pruefen {
+    assert(
+      _zero(cas.sub(term, transformed)),
+      message: "Die Termumformung ist nicht äquivalent.",
+    )
+  }
+  let anzeige = if anzeige == auto { _anzeige(transformed, dezimal) } else { anzeige }
   e.ergebnis(
     "term",
-    _show(transformed),
+    anzeige,
     probe: true,
     term: transformed,
     schritte: (
-      e.eintrag("umformung", titel, $#_show(term) = #_show(transformed)$),
+      e.eintrag("umformung", titel, math.equation(_anzeige(term, dezimal).body + $=$ + anzeige.body)),
     ),
   )
 }
-#let vereinfachen(term) = _umformung(
-  _expr(term),
-  _norm(_expr(term)),
-  "Vereinfachen",
-)
+#let vereinfachen(term, dezimal: false) = {
+  let t = _expr(term)
+  let normal = _norm(t)
+  // Wurzeln teilweise radizieren (√108/√3 = 6, √(3x)·√(12x³) = 6x²). Variablen unter
+  // der Wurzel gelten als nicht negativ; bestätigt wird über das Quadrat.
+  let w = a._wurzeln(normal)
+  let mit-wurzel = cas.canonical(w) != cas.canonical(normal)
+  if mit-wurzel {
+    assert(
+      _zero(cas.sub(cas.mul(w, w), cas.mul(normal, normal))),
+      message: "Die Wurzelvereinfachung ist nicht bestätigt.",
+    )
+  }
+  _umformung(t, w, "Vereinfachen", dezimal: dezimal, pruefen: not mit-wurzel)
+}
+
+/// Rechnet einen Term exakt aus und zeigt das Ergebnis, z. B.
+/// `rechne($2/3 - (-1/4)$)` → 11/12, `rechne($3.2 + (-7.5)$, dezimal: true)` → −4,3.
+#let rechne(term, dezimal: false) = vereinfachen(term, dezimal: dezimal).wert
 #let ausmultiplizieren(term) = _umformung(
   _expr(term),
   cas.expand(_expr(term)),
   "Ausmultiplizieren",
 )
-#let faktorisieren(term) = _umformung(
-  _expr(term),
-  cas.factor(_expr(term)),
-  "Faktorisieren",
-)
+#let faktorisieren(term) = {
+  let faktoren = cas.factor(_expr(term))
+  let form = _faktorform(faktoren)
+  _umformung(
+    _expr(term),
+    faktoren,
+    "Faktorisieren",
+    anzeige: if form == none { _show(faktoren) } else { form },
+  )
+}
 #let quadratisch(term, variable: $x$) = {
   let x = _expr(variable)
   let term = cas.expand(_expr(term))

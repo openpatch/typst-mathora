@@ -1,22 +1,33 @@
 [package]
 name = "mathora"
 version = "0.1.0"
-compiler = "0.14.0"
+compiler = "0.15.0"
 entrypoint = "lib.typ"
 authors = ["Mike Barkmin <mike@barkmin.eu>"]
 license = "MIT"
-description = "German-language toolkit for school mathematics: exact calculations, worked solutions, rubrics and drawings from one set of inputs."
+description = "Solve school maths exactly, with worked solutions (German)"
 repository = "https://github.com/openpatch/typst-mathora"
+keywords = [
+  "mathematics",
+  "school",
+  "teacher",
+  "worked solution",
+  "exam",
+  "calculus",
+  "analytic geometry",
+  "probability",
+  "Mathematik",
+  "Schule",
+  "Lösung",
+]
+categories = ["scripting", "visualization", "components"]
+disciplines = ["education", "mathematics"]
 exclude = [
   "tests",
-  "tests/**",
   "examples",
-  "examples/**",
   ".github",
-  ".github/*",
   ".gitignore",
+  ".probe",
+  "manual.typ",
   "*.pdf",
-  "**/*.pdf"
 ]
-
-

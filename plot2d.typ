@@ -6,11 +6,11 @@
 // Eigene Parameter heißen deutsch; was unverändert an CeTZ geht (`size`,
 // `fill`, `style`), behält den CeTZ-Namen.
 //
-// Pinned to the versions the materials use: cetz 0.4.2, cetz-plot 0.1.3,
+// Pinned to one CeTZ version for all of mathora: cetz 0.5.2, cetz-plot 0.1.4,
 // eqalc 0.1.4.
 
-#import "@preview/cetz:0.4.2"
-#import "@preview/cetz-plot:0.1.3": plot as _cplot
+#import "@preview/cetz:0.5.2"
+#import "@preview/cetz-plot:0.1.4": plot as _cplot
 #import "@preview/eqalc:0.1.4": math-to-data
 #import "analysis.typ" as analysis
 

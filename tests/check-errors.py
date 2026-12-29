@@ -16,6 +16,7 @@ CASES = [
     ("Kein Krümmungswechsel", "#steckbrief(grad: 4, wendepunkt(0, 0), steigung(0, 0), punkt(1, 1), steigung(1, 4))", "Wendepunkt konnte nicht bestätigt"),
     ("Niedrigerer Grad", "#steckbrief(grad: 3, punkt(0, 0), steigung(0, 0), kruemmung(0, k: 2), punkt(1, 1))", "niedrigeren Grades"),
     ("Mehrere Lösungen", "#loese(($x^2 = 1$,))", "mehrere Lösungen"),
+    ("Indizes verschwinden", "#nullstellen(funktion($x_1 + 2 x_2$))", "Indizes wie x_1"),
     ("Offener Parameter", "#nullstellen(funktion($x^2 - a$))", "festgelegten reellen Koeffizienten"),
     ("Pol im Integrationsintervall", "#integral(funktion($1/x$), -1, 1)", "ohne Definitionslücken"),
     ("Gekürzte Definitionslücke", "#integral(funktion($(x^2 - 1)/(x - 1)$), 0, 2)", "ohne Definitionslücken"),

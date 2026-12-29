@@ -1,0 +1,41 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Mathematical checks (Typst ${{ matrix.typst }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # minimum version (typst.toml `compiler`) and the current one
+        typst: ["0.15.1", "latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: openpatch/typst-assessio
+          path: assessio
+      - uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ${{ matrix.typst }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # the examples import @local/mathora and @local/assessio
+      - name: Install packages locally
+        run: |
+          data="${XDG_DATA_HOME:-$HOME/.local/share}/typst/packages/local"
+          mkdir -p "$data/mathora" "$data/assessio"
+          ln -s "$GITHUB_WORKSPACE" "$data/mathora/0.1.0"
+          ln -s "$GITHUB_WORKSPACE/assessio" "$data/assessio/0.1.0"
+      - run: python3 tests/check.py --manual
+      - run: python3 tests/check-errors.py

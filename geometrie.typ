@@ -3,13 +3,16 @@
 #import "analysis.typ" as engine
 #import "algebra.typ" as algebra
 #import "ergebnisse.typ" as e
+#import "equations.typ": lgs
 #let loesung = e.loesung
 #let schritt = e.schritt
 #let rechenweg = e.rechenweg
 #let _expr = engine._ausdruck
 #let _norm = engine._normal
 #let _zero = engine._null
-#let _show(t) = math.equation(cas.to-typst(t))
+// Schuldarstellung: Wurzeln teilweise radiziert und als √ (2√30 statt 2·30^(1/2)).
+#let _zt(t) = engine._zeige(engine._wurzeln(t))
+#let _show(t) = math.equation(_zt(t))
 #let _vector(v) = {
   assert(
     type(v) == array and v.len() in (2, 3),
@@ -19,7 +22,7 @@
   for t in terms { let _ = engine._reell(t) }
   terms
 }
-#let _vec(v) = math.vec(..v.map(cas.to-typst))
+#let _vec(v) = math.vec(..v.map(_zt))
 #let _add(v, w) = v.zip(w).map(p => _norm(cas.add(..p)))
 #let _sub(v, w) = v.zip(w).map(p => _norm(cas.sub(..p)))
 #let _scale(v, t) = v.map(x => _norm(cas.mul(x, t)))
@@ -44,13 +47,13 @@
   not v.all(_zero),
   message: "Ein Nullvektor hat keine Richtung.",
 )
-#let verbindungsvektor(A, B) = _sub(_vector(B), _vector(A)).map(cas.to-typst)
-#let laenge(v) = cas.to-typst(cas.pow(_dot(_vector(v), _vector(v)), cas.div(
-  1,
-  2,
-)))
-#let skalarprodukt(v, w) = cas.to-typst(_dot(_vector(v), _vector(w)))
-#let kreuzprodukt(v, w) = _cross(_vector(v), _vector(w)).map(cas.to-typst)
+#let verbindungsvektor(A, B) = _sub(_vector(B), _vector(A)).map(_zt)
+#let laenge(v) = _zt(cas.pow(_dot(_vector(v), _vector(v)), cas.div(1, 2)))
+/// Ein Vektor als Spalte in Schulschreibweise, z. B. `#vektor(verbindungsvektor(A, B))`.
+/// Nimmt Zahlen, Terme oder das Ergebnis von `verbindungsvektor`/`kreuzprodukt`.
+#let vektor(v) = _vec(_vector(v))
+#let skalarprodukt(v, w) = _zt(_dot(_vector(v), _vector(w)))
+#let kreuzprodukt(v, w) = _cross(_vector(v), _vector(w)).map(_zt)
 #let orthogonal(v, w) = _zero(_dot(_vector(v), _vector(w)))
 #let parallel(v, w) = {
   let v = _vector(v)
@@ -87,7 +90,7 @@
       e.eintrag(
         "skalarprodukt",
         "Skalarprodukt",
-        $arrow("v") dot arrow("w") = #cas.to-typst(product)$,
+        $arrow("v") dot arrow("w") = #_zt(product)$,
       ),
       e.eintrag(
         "cosinus",
@@ -111,8 +114,8 @@
     _p: p,
     _v: v,
     name: name,
-    stuetzpunkt: p.map(cas.to-typst),
-    richtung: v.map(cas.to-typst),
+    stuetzpunkt: p.map(_zt),
+    richtung: v.map(_zt),
     schritte: (e.eintrag("parameterform", "Gerade in Parameterform", formula),),
   )
 }
@@ -130,8 +133,8 @@
   _nonzero(n)
   let d = _dot(n, p)
   let param = $#name: arrow(x) = #_vec(p) + r #_vec(v) + s #_vec(w), quad r,s in RR$
-  let vars = ($x$, $y$, $z$).map(_expr)
-  let coord = $#engine._lineare-formel(_dot(n, vars), vars) = #cas.to-typst(d)$
+  // Gerechnet wird mit x, y, z (Symbolica verwirft Indizes), gezeigt mit x₁, x₂, x₃.
+  let coord = $#engine._summe(n.zip(($x_1$, $x_2$, $x_3$))).body = #_zt(d)$
   e.ergebnis(
     "ebene",
     coord,
@@ -142,9 +145,9 @@
     _n: n,
     _d: d,
     name: name,
-    stuetzpunkt: p.map(cas.to-typst),
-    spannvektoren: (v.map(cas.to-typst), w.map(cas.to-typst)),
-    normal: n.map(cas.to-typst),
+    stuetzpunkt: p.map(_zt),
+    spannvektoren: (v.map(_zt), w.map(_zt)),
+    normal: n.map(_zt),
     schritte: (
       e.eintrag("parameterform", "Parameterform", param),
       e.eintrag(
@@ -202,7 +205,59 @@
   if delta.all(_zero) { return true }
   parallel(delta, objekt._v)
 }
-#let _point(v) = (punkt: v.map(cas.to-typst), koordinaten: v.map(engine._reell))
+// Ein Faktor in einer Summe: negative Zahlen in Klammern, 2 · (−1).
+#let _klammer(t) = if cas.canonical(t).starts-with("-") or cas.terms(t).len() > 1 {
+  math.lr($($ + _zt(t) + $)$)
+} else { _zt(t) }
+/// Punktprobe mit Rechenweg. `wert` ist ein Antwortsatz, `liegt` der Wahrheitswert.
+/// Gerade: Für jede Koordinate wird der Parameter bestimmt; Ebene: Einsetzen in die
+/// Koordinatenform.
+#let punktprobedaten(objekt, P, name: $P$) = {
+  let p = _vector(P)
+  assert(p.len() == objekt._p.len(), message: "Punkt und Objekt brauchen dieselbe Dimension.")
+  let liegt = punktprobe(objekt, P)
+  let schritte = ()
+  if objekt.art == "ebene" {
+    let links = _dot(objekt._n, p)
+    let summe = objekt._n.zip(p).map(((n, x)) => $#_klammer(n) dot #_klammer(x)$).join($+$)
+    schritte.push(e.eintrag(
+      "einsetzen",
+      "Koordinaten in die Koordinatenform einsetzen",
+      $#summe = #_zt(links)$,
+    ))
+    schritte.push(e.eintrag(
+      "vergleich",
+      "Vergleich mit der rechten Seite",
+      if liegt { $#_zt(links) = #_zt(objekt._d)$ + [ (wahre Aussage)] } else {
+        $#_zt(links) != #_zt(objekt._d)$ + [ (falsche Aussage)]
+      },
+    ))
+  } else {
+    let zeilen = range(p.len()).map(i => ($#_zt(p.at(i))$, $#_zt(objekt._p.at(i)) + t dot #_klammer(objekt._v.at(i))$))
+    schritte.push(e.eintrag("gleichsetzen", "Punkt mit der Geradengleichung gleichsetzen", lgs(..zeilen)))
+    let werte = ()
+    let aussagen = ()
+    for i in range(p.len()) {
+      let v = objekt._v.at(i)
+      let d = _norm(cas.sub(p.at(i), objekt._p.at(i)))
+      if _zero(v) {
+        aussagen.push(if _zero(d) { $#_zt(p.at(i)) = #_zt(objekt._p.at(i))$ + [ (wahr)] } else {
+          $#_zt(p.at(i)) != #_zt(objekt._p.at(i))$ + [ (falsch)]
+        })
+      } else {
+        let wert = _norm(cas.div(d, v))
+        werte.push(wert)
+        aussagen.push($t = #_zt(wert)$)
+      }
+    }
+    schritte.push(e.eintrag("parameter", "Parameter aus jeder Zeile", aussagen.join($quad$)))
+  }
+  let wo = if objekt.art == "ebene" { [in der Ebene] } else { [auf der Geraden] }
+  let satz = if liegt [#name liegt #wo #objekt.name.] else [#name liegt nicht #wo #objekt.name.]
+  schritte.push(e.eintrag("loesung", "Ergebnis", satz))
+  e.ergebnis("punktprobe", satz, probe: true, liegt: liegt, schritte: schritte)
+}
+#let _point(v) = (punkt: v.map(_zt), koordinaten: v.map(engine._reell))
 #let lage(g, h) = {
   if g.art == "ebene" and h.art == "gerade" { return lage(h, g) }
   let status = none
@@ -238,7 +293,7 @@
       e.eintrag(
         "schnittgleichung",
         "Geradenparameter in die Ebenengleichung einsetzen",
-        $#engine._lineare-formel(cas.add(_dot(h._n, g._p), cas.mul(denominator, t)), (t,)) = #cas.to-typst(h._d)$,
+        $#engine._lineare-formel(cas.add(_dot(h._n, g._p), cas.mul(denominator, t)), (t,)) = #_zt(h._d)$,
       ),
     )
     if _zero(denominator) {
@@ -264,7 +319,7 @@
       )
       calculation = solved.schritte
       assert(solved.status == "eine")
-      point = (solved.werte.x, solved.werte.y, solved.werte.z).map(_expr)
+      point = solved._werte
       line = gerade(stuetzpunkt: point, richtung: direction, name: $s$)
       assert(
         punktprobe(g, point)
@@ -279,7 +334,7 @@
     calculation.push(e.eintrag(
       "parameter",
       "Parameter aus dem Schnittgleichungssystem",
-      $t = #cas.to-typst(parameter)$,
+      $t = #_zt(parameter)$,
     ))
   }
   e.ergebnis(
@@ -290,7 +345,7 @@
     punkt: if point == none { none } else { _point(point).punkt },
     koordinaten: if point == none { none } else { _point(point).koordinaten },
     gerade: line,
-    parameter: if parameter == none { none } else { cas.to-typst(parameter) },
+    parameter: if parameter == none { none } else { _zt(parameter) },
     schritte: (
       e.eintrag("objekte", "Gegebene Objekte", g.wert + parbreak() + h.wert),
     )
@@ -416,9 +471,9 @@
   )
   e.ergebnis(
     "dreieck",
-    $A = #cas.to-typst(area)$,
+    $A = #_zt(area)$,
     probe: true,
-    flaeche: cas.to-typst(area),
+    flaeche: _zt(area),
     seiten: sides,
     rechtwinklig: right,
     schritte: (
@@ -426,7 +481,7 @@
       e.eintrag(
         "flaeche",
         "Halbe Parallelogrammfläche",
-        $A = #cas.to-typst(area)$,
+        $A = #_zt(area)$,
       ),
     ),
   )
@@ -469,10 +524,10 @@
   } else { "Viereck" }
   e.ergebnis(
     "viereck",
-    [#kind: $A = #cas.to-typst(area)$],
+    [#kind: $A = #_zt(area)$],
     probe: true,
     typ: kind,
-    flaeche: cas.to-typst(area),
+    flaeche: _zt(area),
     schritte: (
       e.eintrag("zerlegung", "Zerlegen in zwei Dreiecke", [#dreieck(
           A,
@@ -522,12 +577,12 @@
   let angle = calc.asin(engine._reell(cas.div(aa, cc))) / 1deg
   e.ergebnis(
     "rechtwinkliges-dreieck",
-    [$a = #cas.to-typst(_norm(aa)), quad b = #cas.to-typst(_norm(bb)), quad c = #cas.to-typst(_norm(cc))$; #e.runde(angle, einheit: "°")],
+    [$a = #_zt(_norm(aa)), quad b = #_zt(_norm(bb)), quad c = #_zt(_norm(cc))$; #e.runde(angle, einheit: "°")],
     probe: true,
     seiten: (
-      cas.to-typst(_norm(aa)),
-      cas.to-typst(_norm(bb)),
-      cas.to-typst(_norm(cc)),
+      _zt(_norm(aa)),
+      _zt(_norm(bb)),
+      _zt(_norm(cc)),
     ),
     alpha: angle,
     beta: 90 - angle,
@@ -564,14 +619,14 @@
     engine._vorzeichen(square) > 0,
     message: "Die Hypotenuse muss länger als die Kathete sein.",
   )
-  cas.to-typst(cas.pow(square, cas.div(1, 2)))
+  _zt(cas.pow(square, cas.div(1, 2)))
 }
 #let aehnlichkeit(faktor: 1) = {
   assert(engine._reell(_expr(faktor)) > 0)
   (
     laenge: faktor,
-    flaeche: cas.to-typst(cas.pow(_expr(faktor), 2)),
-    volumen: cas.to-typst(cas.pow(_expr(faktor), 3)),
+    flaeche: _zt(cas.pow(_expr(faktor), 2)),
+    volumen: _zt(cas.pow(_expr(faktor), 3)),
   )
 }
 #let koerper(
@@ -664,18 +719,18 @@
     }
   } else { panic("Unbekannter Körper.") }
   let answer = (
-    $V = #cas.to-typst(_norm(volume))$
+    $V = #_zt(_norm(volume))$
       + if surface == none { [; Oberfläche benötigt weitere Maße.] } else {
-        $quad O = #cas.to-typst(_norm(surface))$
+        $quad O = #_zt(_norm(surface))$
       }
   )
   e.ergebnis(
     "koerper",
     answer,
     probe: true,
-    volumen: cas.to-typst(_norm(volume)),
+    volumen: _zt(_norm(volume)),
     oberflaeche: if surface == none { none } else {
-      cas.to-typst(_norm(surface))
+      _zt(_norm(surface))
     },
     schritte: (e.eintrag("masse", "Mathematische Maße einsetzen", answer),),
   )

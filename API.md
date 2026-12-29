@@ -1,6 +1,6 @@
 # Lehrerreferenz
 
-Alle Beispiele verwenden `#import "@local/mathora:0.1.0": analysis as a,
+Alle Beispiele verwenden `#import "@preview/mathora:0.1.0": analysis as a,
 algebra, geometrie as g, stochastik as s, bereiche as b, ergebnisse as e,
 unterricht as u, plot2d, plot3d`. Die Module sind auch einzeln importierbar.
 
@@ -149,10 +149,22 @@ passenden Grad; ein nicht eindeutig bestimmter Ansatz wird nicht willkürlich ge
 `algebra.gauss(gleichungen, variablen: ($x$,$y$))` liefert keine/eine/unendlich
 viele Lösungen, Rang, freie Parameter, erweiterte Matrix, echte Zeilenoperationen
 und Probe aller Originalgleichungen. `algebra.loese` ergänzt vollständige
-endliche nichtlineare Mengen. `a.loese` bleibt streng eindeutig.
+endliche nichtlineare Mengen; bei einer Gleichung mit einer Variablen zeigt es
+`x = 4` bzw. `L = {−3; 3}` statt eines Gleichungssystems mit Strichen (`.werte.x`
+bleibt erreichbar). `a.loese` bleibt streng eindeutig.
 `vereinfachen`, `ausmultiplizieren`, `faktorisieren`, `quadratisch` und
 `pruefe-umformung(..., faktor: ...)` prüfen ihre Umformungen. `quadratisch`
 liefert Scheitel, reelle Nullstellen, quadratische Ergänzung und pq-Schritt.
+`vereinfachen` radiziert Wurzeln teilweise (√108/√3 = 6, √8 + √2 = 3√2,
+√(3x)·√(12x³) = 6x²; Variablen unter der Wurzel gelten als nicht negativ, bestätigt
+wird über das Quadrat). `faktorisieren` zeigt jeden Faktor in Schulform:
+3x(2x − 3), (x − 2)(x + 2), (x − 3)².
+
+Eingaben: `12 : 3 dot 2` teilt von links nach rechts (= 8); Zahlen aus `str(-1)`
+mit Unicode-Minus werden gelesen. **Indizes** wie `x_1` unterscheidet der Rechner
+nicht (x₁ + 2x₂ würde zu 3x) – sie werden deshalb abgewiesen; verschiedene Buchstaben
+verwenden. Produkte aus Polynom und e-Funktion werden zusammengefasst angezeigt
+(f′(x) = −x · e^(1−x)), ihre Nullstellen über den Polynomfaktor bestimmt.
 
 ## Geometrie
 
@@ -162,6 +174,12 @@ Ebenen drei. Nullrichtungen/kollineare Ebenen werden abgewiesen.
 `gerade(stuetzpunkt:...,richtung:...)`, `gerade-durch(A,B)`,
 `ebene(stuetzpunkt:...,spannvektoren:...)`, `ebene-durch(A,B,C)` und
 `koordinatenebene(normal:...,wert:...)` liefern exakt weiterverwendbare Daten.
+`vektor(v)` zeigt einen Vektor als Spalte, auch das Ergebnis von
+`verbindungsvektor`/`kreuzprodukt` (die Arrays lassen sich direkt weiterverwenden).
+`laenge` radiziert teilweise (2√30); die Koordinatenform schreibt x₁, x₂, x₃.
+`punktprobedaten(objekt, P, name: $P$)` liefert die Punktprobe mit Rechenweg
+(Parameter je Koordinate bzw. Einsetzen in die Koordinatenform), `wert` als
+Antwortsatz und `liegt` als Wahrheitswert; `punktprobe` bleibt der reine Test.
 
 `koordinatenform`, `parameterform`, `punktprobe`, `spurpunkte`, `spurgeraden`,
 `lage`/`schnitt`, `schnittwinkel`, `projektion(P,E,richtung:...)` und

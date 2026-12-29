@@ -106,7 +106,7 @@ mathora braucht Typst 0.14.0 oder neuer.
 == Steckbriefaufgaben
 
 ```typ
-#import "@local/mathora:0.1.0": analysis as ma
+#import "@preview/mathora:0.1.0": analysis as ma
 
 #let f = ma.steckbrief(grad: 3,
   ma.punkt(0, 10),
@@ -221,7 +221,7 @@ Ergebnis fertig gesetzt zurückgeben. Im Dokument steht damit kein `.map`, kein
 Teilaufgabe aus einer Klausur, deren Zahlen nur oben stehen:
 
 ```typ
-#import "@local/mathora:0.1.0": analysis as ma
+#import "@preview/mathora:0.1.0": analysis as ma
 
 #let P = (0, -4)
 #let T = (2, 0)       // geforderter Tiefpunkt
@@ -308,7 +308,7 @@ Ein vollständiges Beispiel, in dem Bedingungen, Lösung und Kriterien
 zusammenbleiben:
 
 ```typ
-#import "@local/mathora:0.1.0": analysis as ma, unterricht as u
+#import "@preview/mathora:0.1.0": analysis as ma, unterricht as u
 
 #let f = ma.steckbrief(grad: 3,
   ma.punkt(0, 10), ma.steigung(0, 0),
@@ -358,6 +358,24 @@ Lösung.
 
 #algebra.rechenweg(algebra.gauss(($2x+y=5$, $x-y=1$)))
 
+Bei einer Gleichung mit einer Variablen zeigt `algebra.loese` das Ergebnis als
+$x = 4$ bzw. $L = {-3; 3}$. `vereinfachen` radiziert Wurzeln teilweise,
+`faktorisieren` zeigt jeden Faktor in Schulform; der Doppelpunkt teilt von links
+nach rechts. Variablen unter der Wurzel gelten als nicht negativ.
+
+#table(
+  columns: 2,
+  inset: 5pt,
+  [`algebra.vereinfachen($sqrt(108)/sqrt(3)$)`], algebra.loesung(algebra.vereinfachen($sqrt(108)/sqrt(3)$)),
+  [`algebra.vereinfachen($sqrt(3x) dot sqrt(12 x^3)$)`], algebra.loesung(algebra.vereinfachen($sqrt(3x) dot sqrt(12 x^3)$)),
+  [`algebra.faktorisieren($2x^3 - 8x$)`], algebra.loesung(algebra.faktorisieren($2x^3 - 8x$)),
+  [`algebra.rechne($12 : 3 dot 2$)`], algebra.rechne($12 : 3 dot 2$),
+  [`algebra.loese(($x^2 = 9$,)).wert`], algebra.loese(($x^2 = 9$,)).wert,
+)
+
+Indizes wie $x_1$ unterscheidet der Rechner nicht ($x_1 + 2x_2$ würde zu $3x$);
+mathora weist sie deshalb ab. Verschiedene Buchstaben verwenden.
+
 `geometrie` berechnet Vektoren, Geraden, Ebenen, Schnitte und Lagebeziehungen.
 Richtungsvektoren dürfen nicht null sein, drei Punkte einer Ebene müssen sie
 aufspannen. Projektionen und Schatten prüfen zusätzlich den Strahlparameter.
@@ -365,6 +383,14 @@ aufspannen. Projektionen und Schatten prüfen zusätzlich den Strahlparameter.
 #let lehrer-gerade=geometrie.gerade(stuetzpunkt:(1,2,3),richtung:(1,0,-1))
 #let lehrer-ebene=geometrie.koordinatenebene(normal:(0,0,1),wert:0)
 #geometrie.rechenweg(geometrie.lage(lehrer-gerade,lehrer-ebene))
+
+`vektor(v)` setzt einen Vektor als Spalte, auch direkt das Ergebnis von
+`verbindungsvektor`: $arrow(A B) = #geometrie.vektor(geometrie.verbindungsvektor((1, 2, 3), (4, 0, 1)))$.
+`laenge` radiziert teilweise ($#geometrie.laenge((2, -10, 4))$), die
+Koordinatenform verwendet $x_1, x_2, x_3$. `punktprobedaten` liefert die
+Punktprobe mit Rechenweg und Antwortsatz, `punktprobe` nur den Wahrheitswert.
+
+#geometrie.rechenweg(geometrie.punktprobedaten(lehrer-gerade, (3, 2, 1)))
 
 == Daten und Wahrscheinlichkeit
 
@@ -434,7 +460,7 @@ Das Modul baut auf #link("https://typst.app/universe/package/cetz")[CeTZ] auf
 und steht innerhalb von `cetz.canvas`:
 
 ```typ
-#import "@local/mathora:0.1.0": plot3d
+#import "@preview/mathora:0.1.0": plot3d
 #import "@preview/cetz:0.5.2"
 
 #cetz.canvas(length: 0.6cm, {
@@ -473,7 +499,7 @@ einer gemeinsamen `cetz.canvas`. Das erste Argument ist die Position; `name` und
 `anchor` funktionieren wie überall in CeTZ.
 
 ```typ
-#import "@local/mathora:0.1.0": solids
+#import "@preview/mathora:0.1.0": solids
 #import "@preview/cetz:0.5.2"
 
 #cetz.canvas(length: 7mm, {
@@ -1189,7 +1215,7 @@ senkrechten Strichen, farbig hervorgehobene Terme, die als Nächstes wegfallen,
 und eine Notiz neben jeder Gleichung, was mit ihr geschieht.
 
 ```typ
-#import "@local/mathora:0.1.0": lgs, hervorheben, notiz, umformung
+#import "@preview/mathora:0.1.0": lgs, hervorheben, notiz, umformung
 
 #lgs(
   nummern: true,
