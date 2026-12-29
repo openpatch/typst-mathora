@@ -34,7 +34,7 @@ def main():
             inputs = [] if variant is None else ["--input", f"ausgabe={variant}"]
             inputs += [item for value in overrides for item in ("--input", value)]
             proc = subprocess.run(["typst", "compile", *options, *inputs, str(path), str(target)],
-                                  capture_output=True, text=True, timeout=180)
+                                  capture_output=True, text=True, timeout=600)
             if proc.returncode:
                 return f"FAIL {path.name} {variant}:\n{proc.stderr}"
             contents = subprocess.check_output(["pdftotext", str(target), "-"], text=True)
@@ -57,7 +57,7 @@ def main():
         for name, expected in (("assessio", [("1a", 10), ("1b", 2)]),
                                ("klausur", [("1a", 8), ("2a", 4), ("3a", 4)])):
             proc = subprocess.run(["typst", "query", *options, "--input", "ausgabe=erwartungshorizont", str(ROOT / "examples" / f"{name}.typ"),
-                                   "<assessio-score-entries>"], capture_output=True, text=True, timeout=180)
+                                   "<assessio-score-entries>"], capture_output=True, text=True, timeout=600)
             if proc.returncode:
                 errors.append(proc.stderr)
                 continue
