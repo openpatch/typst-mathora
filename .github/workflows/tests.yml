@@ -37,5 +37,7 @@ jobs:
           mkdir -p "$data/mathora" "$data/assessio"
           ln -s "$GITHUB_WORKSPACE" "$data/mathora/0.1.0"
           ln -s "$GITHUB_WORKSPACE/assessio" "$data/assessio/0.1.0"
+      - name: Install pdftotext
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
       - run: python3 tests/check.py --manual
       - run: python3 tests/check-errors.py
