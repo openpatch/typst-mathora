@@ -2,3 +2,8 @@ manual.pdf
 *.pdf
 *.zip
 PLAN.md
+# im README verlinkte Vorschauen
+!examples/assessio-*.pdf
+!examples/klausur-aufgaben.pdf
+!examples/klausur-musterloesung.pdf
+!examples/kapitel-musterloesung.pdf

@@ -11,8 +11,8 @@ gemeinsamen Vorgaben und liefern kurze Lösungen, auswählbare Bewertungsschritt
 und Musterwege. Zeichnungen verwenden dieselben Daten und prüfen wichtige Punkte.
 
 Die vollständige [Lehrerreferenz](API.md) beschreibt die Helfer und ihre
-Voraussetzungen. [Kapitelbeispiele](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/kapitel.typ) decken alle sechs
-Themenbereiche ab; die [gemischte Klausur](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur.typ)
+Voraussetzungen. [Kapitelbeispiele](examples/kapitel.typ) decken alle sechs
+Themenbereiche ab; die [gemischte Klausur](examples/klausur.typ)
 verbindet Funktionsanalyse, Gerade–Ebene und Binomialmodell mit Assessio.
 
 Mathora rechnet exakt mit dem Computeralgebrasystem
@@ -223,7 +223,7 @@ Eine Rechnung kann für alle drei Zwecke wiederverwendet werden:
 Punkte und AFB-Zuordnung legt die Lehrkraft fest. Der Steckbrief-Rechenweg
 enthält bisher keine einzelnen Gauß-Zeilenumformungen.
 
-[examples/assessio.typ](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio.typ) zeigt das zusammen mit dem
+[examples/assessio.typ](examples/assessio.typ) zeigt das zusammen mit dem
 Paket [assessio](https://typst.app/universe/package/assessio).
 Vorgaben werden einmal definiert; Aufgabentext, Ergebnis, Kriterien und
 Lösungsgraph verwenden diese Daten. Die Standardausgabe zeigt das Aufgabenblatt.
@@ -240,10 +240,10 @@ Kriterien verwenden stabile Schrittnamen; doppelte Kriterien-IDs werden gemeldet
 Rechnung und Zeichnung besitzen getrennte Prüfstände. Bei Assessios `show-points`
 immer Aufgabe und Teilaufgabe angeben, etwa `task: 1, part: "a"`.
 
-Vorschau: [Aufgabenblatt](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-aufgaben.pdf),
-[Selbstkontrolle](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-selbstkontrolle.pdf),
-[Erwartungshorizont](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-erwartungshorizont.pdf) und
-[Musterlösung](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/assessio-musterloesung.pdf).
+Vorschau: [Aufgabenblatt](examples/assessio-aufgaben.pdf),
+[Selbstkontrolle](examples/assessio-selbstkontrolle.pdf),
+[Erwartungshorizont](examples/assessio-erwartungshorizont.pdf) und
+[Musterlösung](examples/assessio-musterloesung.pdf).
 
 ## Grenzen
 
@@ -293,9 +293,9 @@ Prozent und Einheiten; `bereiche` beschreibt Intervalle und Ausschlüsse.
 und prüfen Pflichtpunkte. `gleiche-einheiten:true` verwendet bei ausdrücklich
 gewähltem `y-bereich:` denselben Längenmaßstab auf beiden 2D-Achsen.
 
-Fertige Vorschauen: [Klausurblatt](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur-aufgaben.pdf),
-[Klausur-Musterlösung](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/klausur-musterloesung.pdf) und
-[Kapitel-Musterlösungen](https://github.com/openpatch/typst-mathora/blob/v0.1.0/examples/kapitel-musterloesung.pdf).
+Fertige Vorschauen: [Klausurblatt](examples/klausur-aufgaben.pdf),
+[Klausur-Musterlösung](examples/klausur-musterloesung.pdf) und
+[Kapitel-Musterlösungen](examples/kapitel-musterloesung.pdf).
 
 ```sh
 typst compile --root . --input ausgabe=aufgaben examples/klausur.typ klausur.pdf
